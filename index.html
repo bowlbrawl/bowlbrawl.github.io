@@ -80,6 +80,18 @@ body{overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none
 <div id="game"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* ▸ CẤU HÌNH MẠNG — danh sách máy chủ ICE cho WebRTC.
+   STUN: giúp 2 máy tìm đường kết nối trực tiếp. TURN: máy chủ trung chuyển cho trường hợp không nối trực tiếp được (mạng khắt khe, rất xa).
+   Muốn bật TURN: đăng ký dịch vụ TURN (vd Metered, Cloudflare Calls), bỏ dấu // ở 2 dòng TURN bên dưới và điền địa chỉ + tài khoản của bạn.
+   BD_INTERP: độ trễ nội suy đối thủ (ms), 0 = tắt, mặc định 100. */
+window.BD_ICE_SERVERS=[
+ {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}
+ // ,{urls:'turn:TEN-MAY-CHU-TURN:443?transport=tcp',username:'TEN_TAI_KHOAN',credential:'MAT_KHAU'}
+ // ,{urls:'turn:TEN-MAY-CHU-TURN:3478',username:'TEN_TAI_KHOAN',credential:'MAT_KHAU'}
+];
+// window.BD_INTERP=100;
+</script>
 <script data-module="config/env">
 /* ▸ MODULE config/env — Màn hình, kích thước logic, cờ chất lượng, font, màu, vị trí nút điều khiển */
 const VW=Math.max(screen.width,screen.height,innerWidth,innerHeight)||800,VH=Math.min(screen.width,screen.height)||Math.min(innerWidth,innerHeight)||400;let W=Math.max(560,Math.min(1200,Math.round(400*VW/VH))),H=400;const AX=120,AY=120,S=720,CX=AX+S/2,CY=AY+S/2,PI=Math.PI,MAXV=340;
@@ -2787,12 +2799,18 @@ const Net=(()=>{
  const PFX='bowlduels-',CODE='23456789ABCDEFGHJKLMNPQRSTUVWXYZ',SNAP=33,VER=1,MAXEV=40,PEERJS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
  const P=G.prototype;
  /* Z = trạng thái mạng. (Không đặt tên S: trùng hằng kích thước sàn của game) */
- const Z={last:{},on:false,live:false,role:null,peer:null,conn:null,code:'',sc:null,seq:0,rseq:0,picks:{},go:null,ev:[],lastSnap:0,lastIn:0,lastInSend:0,inKey:'',lastPing:0,rtt:0,hooks:null,auto:false,gone:false};
+ const Z={last:{},on:false,live:false,role:null,peer:null,conn:null,code:'',sc:null,seq:0,rseq:0,picks:{},go:null,ev:[],lastSnap:0,lastIn:0,lastInSend:0,inKey:'',lastPing:0,rtt:0,cs:null,hooks:null,auto:false,gone:false};
  const r2=v=>Math.round(v*100)/100;
+ const ERR=new WeakMap();/* bóng của mình (khách): sai lệch vị trí xả dần → ít trễ */
+ const BUF=new WeakMap();/* bóng đối thủ (khách): bộ đệm snapshot để nội suy */
+ const INTERP=Math.max(0,Math.min(300,+window.BD_INTERP||100));/* ms trễ có chủ ý để nội suy mượt (0 = tắt) */
  let SYNC=null;
  /* khoá trạng thái cấp scene cần đồng bộ: tự lấy từ sổ đăng ký Kits + các mảng lõi */
  const syncKeys=()=>SYNC||(SYNC=(()=>{const s=new Set(['pins','pu','hm','rings','gv']);for(const m of Kits.LIST)for(const k in m.state())s.add(k);return[...s]})());
  const send=m=>{const c=Z.conn;if(c&&c.open){try{c.send(m);return true}catch(e){}}return false};
+ /* kênh thứ 2 (không tin cậy/không thứ tự) cho snapshot + input di chuyển; chưa mở được thì tự dùng kênh chính */
+ const sendU=m=>{const c=Z.cs;if(c&&c.open){try{c.send(m);return true}catch(e){}}return send(m)};
+ const bindSnap=c=>{c.on('data',onData);c.on('close',()=>{if(Z.cs===c)Z.cs=null});c.on('error',()=>{if(Z.cs===c)Z.cs=null})};
 
  /* ---------- Mã hoá / giải mã trạng thái (tham chiếu bóng -> {$b:chỉ số}, bỏ hàm / đối tượng Phaser / vòng lặp) ---------- */
  function mkEnc(bl){
@@ -2817,7 +2835,7 @@ const Net=(()=>{
  function snap(sc){
   const e=mkEnc(sc.bl),m={t:'s',n:++Z.seq,tt:r2(sc.tt||0),ph:sc.ph,cd:r2(sc.cd||0),lives:{p:sc.lives.p,b:sc.lives.b},bl:sc.bl.map(e.ball),x:{}};
   /* chỉ gửi khoá kit đã đổi so với lần gửi trước (kênh tin cậy + có thứ tự nên khách giữ giá trị cũ) */
-  for(const k of syncKeys()){const v=sc[k];if(v===undefined)continue;const x=e.E(v,0);if(x===undefined)continue;const js=JSON.stringify(x);if(Z.last[k]===js)continue;Z.last[k]=js;m.x[k]=x}
+  for(const k of syncKeys()){const v=sc[k];if(v===undefined)continue;const x=e.E(v,0);if(x===undefined)continue;const js=JSON.stringify(x);if(Z.last[k]===js&&m.n%6)continue;Z.last[k]=js;m.x[k]=x}
   if(Z.ev.length){m.ev=Z.ev;Z.ev=[]}
   return m}
  const rec=(k,a)=>{if(Z.live&&Z.role==='host'&&Z.ev.length<MAXEV)Z.ev.push([k,a.map(v=>typeof v==='number'?r2(v):(typeof v==='string'||typeof v==='boolean')?v:null)])};
@@ -2832,30 +2850,53 @@ const Net=(()=>{
 
  /* ---------- KHÁCH: áp snapshot ---------- */
  function apply(sc,m){
-  if(m.n<=Z.rseq)return;Z.rseq=m.n;
+  const stale=m.n<=Z.rseq;if(!stale)Z.rseq=m.n;
   if(sc.ph!=='cd'&&sc.ph!=='fight'&&sc.ph!=='res')return;
+  /* hiệu ứng phát trễ đúng bằng độ trễ nội suy để khớp với vị trí bóng; gói tới trễ (kênh không thứ tự) vẫn phát hiệu ứng, bỏ trạng thái cũ */
+  const fx=()=>{if(m.ev)for(const e of m.ev){try{FX[e[0]]&&FX[e[0]](sc,e[1])}catch(x){}}};
+  const runFx=()=>{if(INTERP>0&&m.ev)setTimeout(()=>{if(Z.live&&Z.sc===sc)fx()},INTERP);else fx()};
+  if(stale){runFx();return}
   const bl=sc.bl;if(!bl.length||bl.length!==m.bl.length)return;
-  for(let i=0;i<bl.length;i++){const sn=dec(m.bl[i],bl),gb=bl[i];for(const k in gb)if(k!=='ctl'&&!(k in sn))delete gb[k];Object.assign(gb,sn)}
+  const now=performance.now();
+  for(let i=0;i<bl.length;i++){const sn=dec(m.bl[i],bl),gb=bl[i],px=gb.x,py=gb.y;for(const k in gb)if(k!=='ctl'&&!(k in sn))delete gb[k];Object.assign(gb,sn);
+   const ok=typeof px==='number'&&typeof py==='number'&&typeof sn.x==='number'&&typeof sn.y==='number'&&!gb.dead;
+   if(ok&&INTERP>0&&gb!==sc.pb){/* đối thủ: đẩy vào bộ đệm, vị trí vẽ do guestStep nội suy */
+    let q=BUF.get(gb);if(!q){q=[];BUF.set(gb,q)}
+    q.push({t:now,x:sn.x,y:sn.y,vx:sn.vx||0,vy:sn.vy||0});if(q.length>16)q.shift();gb.x=px;gb.y=py;ERR.delete(gb)}
+   else if(ok){/* bóng của mình: giữ vị trí đang vẽ, xả dần sai lệch (lệch >150px = dịch chuyển → nhảy luôn) */
+    BUF.delete(gb);const dx=sn.x-px,dy=sn.y-py;if(dx*dx+dy*dy<22500){ERR.set(gb,[dx,dy]);gb.x=px;gb.y=py}else ERR.delete(gb)}
+   else{BUF.delete(gb);ERR.delete(gb)}}
   for(const k in m.x)sc[k]=dec(m.x[k],bl);
   sc.obsAll=null;sc.tt=m.tt;sc.lives={p:m.lives.b,b:m.lives.p};
   if(sc.ph==='cd'){if(m.ph==='cd')sc.cd=m.cd;else if(m.ph==='fight')sc.cd=0}
-  if(m.ev)for(const e of m.ev){try{FX[e[0]]&&FX[e[0]](sc,e[1])}catch(x){}}}
+  runFx()}
  /* khách không mô phỏng: chỉ ngoại suy vị trí/đồng hồ giữa 2 snapshot cho mượt */
  function guestStep(sc,dt){
   for(const b of sc.bl){b.dh+=(b.hp-b.dh)*Math.min(1,dt*8);b.sq=Math.max(0,b.sq-dt*4);
    if(b.dead){b.al=Math.max(0,b.al-dt*1.2);continue}
    b.acd=Math.max(0,b.acd-dt);if(b.ut>0)b.ut-=dt;if(b.gh>0)b.gh-=dt;
-   const f=Math.exp(-.55*dt);b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=f;b.vy*=f;b.ph+=Math.hypot(b.vx,b.vy)*dt/b.r}}
+   const f=Math.exp(-.55*dt),q=BUF.get(b);
+   if(q&&q.length){/* đối thủ: nội suy giữa 2 snapshot tại thời điểm (bây giờ − INTERP) */
+    const rt=performance.now()-INTERP,L=q.length-1;let x,y;
+    if(rt<=q[0].t){x=q[0].x;y=q[0].y}
+    else if(rt>=q[L].t){const e=Math.min(.15,(rt-q[L].t)/1000);x=q[L].x+q[L].vx*e;y=q[L].y+q[L].vy*e}/* thiếu gói: ngoại suy tối đa 150ms */
+    else{let j=L-1;while(j>0&&q[j].t>rt)j--;const a=q[j],c=q[j+1];
+     if(Math.abs(c.x-a.x)+Math.abs(c.y-a.y)>200){x=c.x;y=c.y}else{const u=(rt-a.t)/((c.t-a.t)||1);x=a.x+(c.x-a.x)*u;y=a.y+(c.y-a.y)*u}}
+    while(q.length>2&&q[1].t<rt)q.shift();
+    b.x=x;b.y=y}
+   else{const er=ERR.get(b);if(er){const k=1-Math.exp(-dt*12),ax=er[0]*k,ay=er[1]*k;b.x+=ax;b.y+=ay;er[0]-=ax;er[1]-=ay}
+    b.x+=b.vx*dt;b.y+=b.vy*dt}
+   b.vx*=f;b.vy*=f;b.ph+=Math.hypot(b.vx,b.vy)*dt/b.r}}
 
  /* ---------- Vòng lặp mạng (gọi cuối mỗi render) ---------- */
  function tick(sc){
   const now=performance.now();
   if(Z.role==='host'){
-   if(now-Z.lastSnap>=SNAP&&(sc.ph==='cd'||sc.ph==='fight'||sc.ph==='res')){Z.lastSnap=now;const dc=Z.conn&&Z.conn.dataChannel;if(!(dc&&dc.bufferedAmount>262144))send(snap(sc))}
+   if(now-Z.lastSnap>=SNAP&&(sc.ph==='cd'||sc.ph==='fight'||sc.ph==='res')){Z.lastSnap=now;const ch=Z.cs&&Z.cs.open?Z.cs:Z.conn,dc=ch&&ch.dataChannel;if(!(dc&&dc.bufferedAmount>262144))sendU(snap(sc))}
    if(now-Z.lastPing>2000){Z.lastPing=now;send({t:'ping',ts:now})}
   }else if(Z.role==='guest'&&Z.live&&sc.ph==='fight'&&now-Z.lastIn>=33){
    Z.lastIn=now;const i=sc.pin_(),bo=!!(sc.nit.on||(sc.keys&&sc.keys.SHIFT&&sc.keys.SHIFT.isDown)),key=Math.round(i.x*40)+','+Math.round(i.y*40)+','+bo;
-   if(key!==Z.inKey||now-Z.lastInSend>250){Z.inKey=key;Z.lastInSend=now;send({t:'i',x:r2(i.x),y:r2(i.y),boost:bo})}}}
+   if(key!==Z.inKey||now-Z.lastInSend>250){Z.inKey=key;Z.lastInSend=now;sendU({t:'i',x:r2(i.x),y:r2(i.y),boost:bo})}}}
 
  /* ---------- Nhận dữ liệu ---------- */
  function onData(d){
@@ -2863,35 +2904,37 @@ const Net=(()=>{
   try{switch(d.t){
    case's':if(Z.role==='guest'&&Z.live)apply(sc,d);break;
    case'i':{if(Z.role!=='host'||!Z.live)break;const b=sc.bl[1];if(!b||!b.ctl||!b.ctl.push)break;const m={};if(d.x!==undefined){m.x=d.x;m.y=d.y;m.boost=d.boost}if(d.cast)m.cast={dir:dec(d.cast.dir,sc.bl),pt:dec(d.cast.pt,sc.bl)};if(d.ult)m.ult=1;b.ctl.push(m);break}
-   case'pick':if(Z.role==='host'&&T[d.k]){Z.picks.g=d.k;tryBegin()}break;
+   case'pick':if(Z.role==='host'&&T[d.k]&&(d.r===undefined||d.r===sc.round)){Z.picks.g=d.k;tryBegin()}break;
+   case'ack':Z.acked=true;break;
    case'round':if(Z.role==='guest'){Z.live=false;sc.lives={p:d.lives.b,b:d.lives.p};hideLobby();sc.netEnterPick(d.round,d.ar,d.mod)}break;
-   case'begin':if(Z.role==='guest'&&T[d.hk]&&T[d.gk]){Z.go={hk:d.hk,gk:d.gk};sc.netBegin()}break;
+   case'begin':if(Z.role==='guest'&&T[d.hk]&&T[d.gk]){send({t:'ack'});if(sc.ph!=='bwait'&&sc.ph!=='pick')break;Z.go={hk:d.hk,gk:d.gk};sc.netBegin()}break;
    case'end':if(Z.role==='guest')sc.netEnd(d.res,d.lives);break;
    case'hello':if(Z.role==='guest')lobbyMsg('Đã vào phòng '+Z.code+'. Chờ chủ phòng bắt đầu…');break;
    case'full':lobbyMsg('Phòng đã đủ người.',1);shut(sc,true);break;
    case'ping':send({t:'pong',ts:d.ts});break;
    case'pong':Z.rtt=Math.round(performance.now()-d.ts);send({t:'rtt',v:Z.rtt});badge();break;
    case'rtt':Z.rtt=d.v;badge();break;
-   case'bye':peerGone(sc);break;
-  }}catch(e){console.warn('[Net]',e)}}
+   case'bye':peerGone(sc,'bye');break;
+  }}catch(e){console.warn('[Net]',e);if(!Z.errShown){Z.errShown=1;toast('Lỗi mạng: '+((e&&e.message)||e))}}}
 
  /* ---------- Chọn bóng / bắt đầu ván (host điều phối) ---------- */
  function tryBegin(){
   const sc=Z.sc;if(Z.role!=='host'||!Z.picks.h||!Z.picks.g||Z.go)return;
-  Z.go={hk:Z.picks.h,gk:Z.picks.g};send({t:'begin',hk:Z.go.hk,gk:Z.go.gk});sc.netBegin()}
- function myPick(k){if(Z.role==='host'){Z.picks.h=k;tryBegin()}else send({t:'pick',k})}
+  Z.go={hk:Z.picks.h,gk:Z.picks.g};Z.acked=false;const bm={t:'begin',hk:Z.go.hk,gk:Z.go.gk,r:sc.round};send(bm);
+  let n=0;const rs=()=>{if(Z.acked||Z.role!=='host'||!Z.on||!Z.go||Z.go.hk!==bm.hk||n++>=6)return;send(bm);setTimeout(rs,1000)};setTimeout(rs,1000);sc.netBegin()}
+ function myPick(k){if(Z.role==='host'){Z.picks.h=k;tryBegin()}else{const sc=Z.sc,r=sc.round,m={t:'pick',k,r};send(m);let n=0;const rs=()=>{if(Z.role!=='guest'||!Z.on||Z.go||sc.round!==r||sc.ph!=='bwait'||n++>=8)return;send(m);setTimeout(rs,1500)};setTimeout(rs,1500)}}
 
  /* ---------- Ngắt kết nối ---------- */
- function peerGone(sc){
-  if(Z.gone)return;
-  if(Z.live||(sc.ph!=='menu'&&Z.on)){Z.gone=true;toast('Đối thủ đã thoát phòng');sc.exitMatch()}
-  else if(Z.role==='host'){Z.on=false;Z.conn=null;Z.go=null;Z.picks={};lobbyHostWait()}
-  else{toast('Chủ phòng đã đóng phòng');shut(sc,true)}}
+ function peerGone(sc,why){
+  if(Z.gone)return;console.warn('[Net] peerGone',why);why=why?' ['+why+']':'';
+  if(Z.live||(sc.ph!=='menu'&&Z.on)){Z.gone=true;toast('Đối thủ đã thoát phòng'+why);sc.exitMatch()}
+  else if(Z.role==='host'){Z.on=false;Z.conn=null;Z.cs=null;Z.go=null;Z.picks={};lobbyHostWait()}
+  else{toast('Chủ phòng đã đóng phòng'+why);shut(sc,true)}}
  function shut(sc,back){
   const had=Z.on||Z.peer;Z.live=false;Z.on=false;unhook();
-  const c=Z.conn,p=Z.peer;Z.conn=null;Z.peer=null;Z.role=null;Z.go=null;Z.picks={};Z.ev=[];Z.seq=0;Z.rseq=0;Z.code='';Z.rtt=0;Z.gone=false;
+  const c=Z.conn,c2=Z.cs,p=Z.peer;Z.conn=null;Z.cs=null;Z.peer=null;Z.role=null;Z.go=null;Z.picks={};Z.ev=[];Z.seq=0;Z.rseq=0;Z.code='';Z.rtt=0;Z.gone=false;
   try{c&&c.open&&c.send({t:'bye'})}catch(e){}
-  setTimeout(()=>{try{c&&c.close()}catch(e){}try{p&&p.destroy()}catch(e){}},120);
+  setTimeout(()=>{try{c&&c.close()}catch(e){}try{c2&&c2.close()}catch(e){}try{p&&p.destroy()}catch(e){}},120);
   badge();if(back)hideLobby();return had}
 
  /* ---------- PeerJS ---------- */
@@ -2903,7 +2946,7 @@ const Net=(()=>{
  const errText=e=>{const t=e&&e.type;return t==='peer-unavailable'?'Không tìm thấy phòng này. Kiểm tra lại mã.':t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'?'Không kết nối được máy chủ ghép nối. Kiểm tra mạng rồi thử lại.':t==='browser-incompatible'?'Trình duyệt không hỗ trợ WebRTC.':'Lỗi kết nối'+(t?' ('+t+')':'')+'.'};
 
  function bindConn(sc,c){
-  c.on('data',onData);c.on('close',()=>{if(Z.conn===c)peerGone(sc)});c.on('error',()=>{if(Z.conn===c)peerGone(sc)})}
+  c.on('data',onData);c.on('close',()=>{if(Z.conn===c)peerGone(sc,'close')});c.on('error',e=>{if(Z.conn===c)peerGone(sc,'error:'+((e&&(e.type||e.message))||'?'))})}
 
  function host(sc){
   lobbyMsg('Đang tạo phòng…');
@@ -2912,6 +2955,7 @@ const Net=(()=>{
     const code=genCode(),p=new Peer(PFX+code,peerOpts());Z.peer=p;
     p.on('open',()=>{Z.code=code;Z.role='host';Z.sc=sc;hook(sc);lobbyHostWait()});
     p.on('connection',c=>{
+     if(c.metadata&&c.metadata.snap){if(Z.conn&&Z.conn.open){Z.cs=c;bindSnap(c)}else{try{c.close()}catch(e){}}return}
      if(Z.conn&&Z.conn.open){c.on('open',()=>{try{c.send({t:'full'})}catch(e){}setTimeout(()=>c.close(),300)});return}
      Z.conn=c;bindConn(sc,c);
      c.on('open',()=>{Z.on=true;Z.gone=false;Z.picks={};Z.go=null;send({t:'hello',v:VER});lobbyMsg('Người chơi đã vào phòng! Bấm “Bắt đầu”.');lobbyCanStart(true)})});
@@ -2928,7 +2972,8 @@ const Net=(()=>{
    const to=setTimeout(()=>fail('Hết thời gian chờ. Chủ phòng có đang mở phòng không?'),15000);
    p.on('open',()=>{
     const c=p.connect(PFX+code,{reliable:true,serialization:'json'});Z.conn=c;bindConn(sc,c);
-    c.on('open',()=>{if(done)return;done=true;clearTimeout(to);Z.role='guest';Z.on=true;Z.code=code;Z.gone=false;send({t:'hello',v:VER});lobbyMsg('Đã vào phòng '+code+'. Chờ chủ phòng bắt đầu…');lobbyJoined()})});
+    c.on('open',()=>{if(done)return;done=true;clearTimeout(to);Z.role='guest';Z.on=true;Z.code=code;Z.gone=false;send({t:'hello',v:VER});lobbyMsg('Đã vào phòng '+code+'. Chờ chủ phòng bắt đầu…');lobbyJoined();
+     if(/[?&]u=1\b/.test(location.search))try{const c2=p.connect(PFX+code,{reliable:false,serialization:'json',metadata:{snap:1}});c2.on('open',()=>{Z.cs=c2});bindSnap(c2)}catch(e){}})});
    p.on('error',e=>{clearTimeout(to);fail(errText(e))})}).catch(()=>{lobbyMsg('Không tải được thư viện PeerJS (cần Internet).',1);lobbyHome()})}
 
  /* ---------- Lớp DOM: sảnh, thông báo, huy hiệu ping ---------- */
@@ -2992,7 +3037,7 @@ const Net=(()=>{
    send({t:'round',round:rd,ar:ai,mod:mi,lives:{p:this.lives.p,b:this.lives.b}});this.netEnterPick(rd,ai,mi)},
   /* vào màn chọn bóng của 1 ván online (host và khách dùng chung) */
   netEnterPick(rd,ai,mi){
-   Z.live=false;Z.sc=this;Z.picks={};Z.go=null;Z.rseq=0;Z.seq=0;Z.ev=[];Z.last={};Z.gone=false;
+   Z.live=false;Z.sc=this;Z.picks={};Z.go=null;Z.acked=false;Z.rseq=0;Z.seq=0;Z.ev=[];Z.last={};Z.gone=false;
    this.m22=false;this.training=false;this.round=rd;this.ar=ARS[ai]||ARS[0];this.mod=MODS[mi]||MODS[0];this.drawArena();
    this.kill(this.sui);this.sui=[];this.paused=false;this.bl=[];this.pb=this.en=this.al=this.en2=null;this.resetFx();this.nl.setText('');this.nr.setText('');this.kill(this.tmp);this.tmp=[];
    this.t1.setVisible(false);this.t2.setVisible(false);this.title.setText('VÁN '+rd+' · ONLINE');this.win=null;this.sel=null;this.bk=null;this.bkShown=false;this.sub.setText('');this.hint.setText('');
