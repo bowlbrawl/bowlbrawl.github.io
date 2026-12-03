@@ -2311,7 +2311,7 @@ const BTN='background:#7a3ad8;color:#fff;border-radius:12px;padding:12px 18px;fo
 const btn=(p,t,f,css)=>{const b=el(BTN+(css||''),t,p);b.onclick=f;return b};
 const CANCEL=';background:#4b3a8a';
 /* ICE: STUN công cộng. Khác mạng di động (CGNAT) thường cần TURN — thêm vào đây: {urls:'turn:host:443',username:'...',credential:'...'} */
-const TURN_HOST='relay1.expressturn.com',TURN_USER='000000002111700641',TURN_PASS='+U1xXGcjRwH9D4/2crdITBQRrSk=';
+const TURN_HOST='free.expressturn.com:3478',TURN_USER='000000002111700641',TURN_PASS='+U1xXGcjRwH9D4/2crdITBQRrSk=';
 const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.expressturn.com:3478'},
  {urls:['turn:'+TURN_HOST+':3478?transport=udp','turn:'+TURN_HOST+':3478?transport=tcp','turns:'+TURN_HOST+':443?transport=tcp'],username:TURN_USER,credential:TURN_PASS}],PO={config:{iceServers:ICE}};
 const tuneSend=(call,w)=>{try{const s=call.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video');if(!s)return;const pr=s.getParameters();pr.encodings=pr.encodings&&pr.encodings.length?pr.encodings:[{}];const en=pr.encodings[0];en.maxBitrate=2e6;en.maxFramerate=30;en.scaleResolutionDownBy=Math.max(1,w/960);pr.degradationPreference='maintain-framerate';s.setParameters(pr)}catch(x){}};
