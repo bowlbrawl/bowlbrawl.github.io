@@ -2131,7 +2131,7 @@ tmArrows(g){
 /* ▸ MODULE scene/menus — Luồng game & menu: tạo bóng, menu, luyện tập, phòng, vòng mới */
 Scene.mixin('menus',(()=>{'use strict';return{
 /* ---------- Luồng game & giao diện ---------- */
-mk(k,x,y,team,ct){const d=T[k],r=d.r*1.06,m=mass(k);return{k,team,ctl:Controllers.make(ct||'bot'),x,y,vx:0,vy:0,r,m,mv:cl(Math.pow(288/m,.3),.65,1.12),acc:560/Math.sqrt(m/300),hp:d.hp,max:d.hp,dh:d.hp,st:Status.fresh(),rg:0,ut:0,gh:0,nit:60,acd:2,nitAI:false,cd:2,sl:0,sa:0,rv:0,sh:0,dm:0,lz:0,tc:0,pw:0,gl:0,gp:0,mq:0,mqs:null,dx:0,dy:-1,ph:Math.random()*6,rot:Math.random()*6,sq:0,sp:0,al:1,dead:0,ix:0,iy:0,at:0,rd:0,rdx:0,rdy:0,th:0,ps:null}},
+mk(k,x,y,team,ct){const d=T[k],r=d.r*1.06,m=mass(k);return{k,team,ctl:Controllers.make(ct||'bot'),x,y,vx:0,vy:0,r,m,mv:cl(Math.pow(288/m,.3),.65,1.12),acc:560/Math.sqrt(m/300),hp:d.hp,max:d.hp,dh:d.hp,st:Status.fresh(),rg:0,ut:0,gh:0,nit:60,acd:2,nitAI:false,cd:2,sl:0,sa:0,rv:0,sh:0,dm:0,lz:0,tc:0,ss:0,pw:0,gl:0,gp:0,mq:0,mqs:null,dx:0,dy:-1,ph:Math.random()*6,rot:Math.random()*6,sq:0,sp:0,al:1,dead:0,ix:0,iy:0,at:0,rd:0,rdx:0,rdy:0,th:0,ps:null}},
 resetFx(){Kits.reset(this);Graves.reset(this);this.fz=0;this.slamCd=0;this.pu=[];this.hm=[];this.pins=[];this.rings=[];this.cp=[];this.cdText.setText('');this.skT.setVisible(false);this.ulT.setVisible(false);this.ntT.setVisible(false);this.nit.on=false;this.joy.on=false;this.aim.on=false;this.jv={x:0,y:0}},
 menu(){
  if(this.lan)this.lanClose();this.setMode(false);this.kill(this.sui);this.sui=[];this.ph='menu';this.training=false;this.mod={id:''};this.clr();this.kill(this.tmp);this.tmp=[];this.pb=this.en=this.al=this.en2=null;this.resetFx();this.hint.setText('');this.nl.setText('');this.nr.setText('');
@@ -2182,7 +2182,7 @@ newRound(){
  this.setMode(false);this.kill(this.sui);this.sui=[];this.psy=0;this.round++;let seed=0;
  if(this.lanGs()&&this.lan.am){this.ar=this.lan.am.ar;this.mod=this.lan.am.mod;seed=this.lan.am.seed}
  else{seed=(Math.random()*0xffffffff)>>>0;RNG.seed(seed);this.ar=rnd(ARS);this.mod=rnd(MODS)}
- if(this.lanGs()&&this.lan.am)RNG.seed(seed);
+ if((this.lanGs()&&this.lan.am)||this.lanSH())RNG.seed(seed);
  if(this.lanSH())this.lanSend({t:'round',n:this.round,ar:ARS.indexOf(this.ar),mod:MODS.indexOf(this.mod),seed});
  this.drawArena();this.bl=[];this.pb=this.en=this.al=this.en2=null;this.resetFx();this.nl.setText('');this.nr.setText('');
  this.kill(this.tmp);this.tmp=[];this.t1.setVisible(false);this.t2.setVisible(false);this.title.setText('VÁN '+this.round+(this.m22?' · 2v2':''));if(this.m22){this.ph='pick';this.win=null;this.sel=null;this.bk=null;this.bkShown=false;this.sub.setText('');this.showPick()}else if(this.lanH()||this.lanGs())this.begin();else this.enterDice();this.cameras.main.fadeIn(250);
@@ -2365,7 +2365,7 @@ toast(t){if(this._toast){this._toast.remove();this._toast=null}
 /* kênh fast chỉ dùng sau khi nhận gói đầu tiên từ phía bên kia qua nó; tự rơi về kênh tin cậy nếu đóng/lỗi/đầy buffer */
 lanFast(on){const L=this.lan;if(!L||!L.conn||!L.conn.peerConnection)return;
  try{const ch=L.conn.peerConnection.createDataChannel('f',{negotiated:true,id:77,ordered:false,maxRetransmits:0});
-  ch.onmessage=e=>{L.fk=1;L.last=performance.now();let d;try{d=JSON.parse(e.data)}catch(x){return}if(d&&d.t!=='fp')on(d)};
+  ch.onmessage=e=>{if(this.lan!==L)return;L.fk=1;L.last=performance.now();let d;try{d=JSON.parse(e.data)}catch(x){return}if(d&&d.t!=='fp')on(d)};
   ch.onclose=()=>{if(this.lan===L)L.fk=0};
   ch.onerror=()=>{if(this.lan===L)L.fk=0};
   L.ch=ch}catch(x){}},
@@ -2391,11 +2391,11 @@ lanTick(){const L=this.lan,t=performance.now();
  if(!L||!L.conn||t-L.t0<33)return;L.t0=t;
  if(this.ph==='fight'&&this.pb){const i=this.pin_();this.lanSend({t:'in',x:i.x,y:i.y,boost:!!(this.nit.on||this.keys.SHIFT.isDown)},true)}
  if(L.role==='host'&&this.ph==='fight'&&this.bl.length===2&&t-L.ts>=50){L.ts=t;
-  this.lanSend({t:'s',r:this.round,ft:+this.ft.toFixed(3),b:this.bl.map(b=>[+b.x.toFixed(1),+b.y.toFixed(1),+b.vx.toFixed(1),+b.vy.toFixed(1),+b.hp.toFixed(2),+b.rg.toFixed(2),+b.nit.toFixed(2),b.dead?1:0,b.rv?1:0,+b.acd.toFixed(2),+b.ut.toFixed(2),+b.sh.toFixed(2),+b.gh.toFixed(2),+b.dm.toFixed(2),+b.pw.toFixed(2),+b.ss.toFixed(2),+b.tc.toFixed(2)])},true)}},
+  this.lanSend({t:'s',r:this.round,ft:+this.ft.toFixed(3),b:this.bl.map(b=>{const n=(v,d)=>+((+v||0).toFixed(d));return[n(b.x,1),n(b.y,1),n(b.vx,1),n(b.vy,1),n(b.hp,2),n(b.rg,2),n(b.nit,2),b.dead?1:0,b.rv?1:0,n(b.acd,2),n(b.ut,2),n(b.sh,2),n(b.gh,2),n(b.dm,2),n(b.pw,2),n(b.ss,2),n(b.tc,2)]})},true)}},
 lanSyncLives(m){if(Array.isArray(m.lv)&&m.lv.length===2&&m.lv.every(Number.isFinite))this.lives={p:m.lv[1],b:m.lv[0]}},
 lanApplyEnd(m){(m.hp||[]).forEach((h,i)=>{if(this.bl[i])this.bl[i].hp=+h||0});this.end();this.lanSyncLives(m)},
 lanRematch(){const L=this.lan;if(!this.lanSH()||!L)return;
- L.q=0;L.rq=0;L.pend=null;L.goFight=false;
+ L.pend=null;L.goFight=false;
  this.lanSend({t:'rematch'});this.start()},
 lanGuestData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=performance.now();
  switch(m.t){
@@ -2404,9 +2404,9 @@ lanGuestData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=pe
  case'full':this.lanDropped('Phòng đã đủ 2 người.');break;
  case'bye':this.lanDropped('Host đã thoát.');break;
  case'away':L.away=!!m.v;break;
- case'go':if(!L.mk||!isK(m.hk))break;this.lanGone();L.sync=true;L.q=0;L.rq=0;L.pend=null;L.goFight=false;
+ case'go':if(!L.mk||!isK(m.hk))break;this.lanGone();L.sync=true;L.pend=null;L.goFight=false;
   this.sel=L.mk;this.bk=m.hk;this.m22=false;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.lanInstall();break;
- case'rematch':if(!this.lanGs())break;L.q=0;L.rq=0;L.pend=null;L.goFight=false;L.am=null;
+ case'rematch':if(!this.lanGs())break;L.pend=null;L.goFight=false;L.am=null;
   this.lives={p:3,b:3};this.round=0;this.kill(this.sui);this.sui=[];break;
  case'round':if(!this.lanGs()||!ai(ARS,m.ar)||!ai(MODS,m.mod)||!Number.isInteger(m.n)||m.n<1||!Number.isInteger(m.seed)||m.seed<0)break;
   L.pend=null;L.goFight=false;L.am={ar:ARS[m.ar],mod:MODS[m.mod],seed:m.seed>>>0};
@@ -2446,7 +2446,7 @@ lanBeat(){const L=this.lan;if(!L||L.hb)return;L.last=performance.now();
  L.offv=()=>{document.removeEventListener('visibilitychange',vis);removeEventListener('pagehide',bye)};
  L.hb=setInterval(()=>{if(this.lan!==L){clearInterval(L.hb);return}const t=performance.now();
   if(L.conn&&L.conn.open&&t-(L.pg||0)>=2000){L.pg=t;try{L.conn.send({t:'ping'})}catch(x){}try{if(L.ch&&L.ch.readyState==='open')L.ch.send('{"t":"fp"}')}catch(x){}}
-  if(!document.hidden&&t-L.last>(L.away?45000:10000))this.lanDropped('Mất kết nối với đối thủ (không nhận được tín hiệu).')},1000)},
+  if(!document.hidden&&t-L.last>(L.away?45000:10000)){if(L.role==='host'&&!L.started)this.lanGuestLost(L,'Đối thủ mất kết nối. Đang chờ người khác…');else this.lanDropped('Mất kết nối với đối thủ (không nhận được tín hiệu).')}},1000)},
 lanKeep(p,L){let n=0;p.on('open',()=>{n=0});p.on('disconnected',()=>{if(this.lan!==L||p.destroyed)return;
  const d=Math.min(15000,1000*Math.pow(2,n++));clearTimeout(L.rtm);
  L.rtm=setTimeout(()=>{try{if(this.lan===L&&p.disconnected&&!p.destroyed)p.reconnect()}catch(x){}},d)})},
@@ -2477,8 +2477,8 @@ lanDropped(m){if(!this.lan)return;const h=(this.lanH()||this.lanGs())&&this.ph!=
 /* host: khách rời/lỗi. Chưa vào trận → giữ phòng mở chờ người khác; đã vào trận → kết thúc */
 lanGuestLost(L,msg){if(this.lan!==L)return;if(L.started){this.lanDropped(msg);return}
  clearInterval(L.hb);L.hb=null;clearTimeout(L.ptm);L.ptm=null;if(L.offv){L.offv();L.offv=null}
- try{if(L.conn)L.conn.close()}catch(x){}
- L.conn=null;L.ch=null;L.fk=0;L.hk=L.gk=null;L.q=0;L.rq=0;L.away=0;L.pend=null;L.goFight=false;
+ const oc=L.conn;L.conn=null;try{if(oc)oc.close()}catch(x){}
+ L.ch=null;L.fk=0;L.hk=L.gk=null;L.q=0;L.rq=0;L.away=0;L.pend=null;L.goFight=false;
  this.lanCode(L);this.toast(msg)},
 lanClose(){const L=this.lan;this.lan=null;this.lanGone();if(this.sui&&this.sui.length){this.kill(this.sui);this.sui=[]}
  delete this.cast;delete this.ult;
@@ -2513,7 +2513,7 @@ lanHostData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=per
  case'bye':this.lanGuestLost(L,'Đối thủ đã thoát.');break;
  case'in':if(!okQ(L,m))return;if(this.en&&this.en.ctl&&this.en.ctl.push)this.en.ctl.push(m,this);break}},
 lanTryStart(){const L=this.lan;if(!L||!L.hk||!L.gk||L.started)return;L.started=true;this.lanGone();clearTimeout(L.ptm);
- L.q=0;L.rq=0;L.pend=null;L.goFight=false;
+ L.pend=null;L.goFight=false;
  try{L.conn.send({t:'go',hk:L.hk})}catch(x){}
  this.sel=L.hk;this.bk=L.gk;this.lanInstall();this.start()},
 /* ── GUEST ── */
@@ -2858,7 +2858,7 @@ create(){
 },
 /* ---------- Vòng lặp & vẽ ---------- */
 update(){
- if(this.lanS())this.lanTick();
+ if(this.lanS()){try{this.lanTick()}catch(e){console.error('lanTick',e)}}
  /* @LOCK:UPDATE dt đo bằng đồng hồ thật qua Core.frame; this.lt là mốc thời gian frame trước. Không đổi sang delta của Phaser */
  const now=performance.now(),dt=Core.frame(now,this.lt||now);this.lt=now;
  if(this.paused){this.render();return}
