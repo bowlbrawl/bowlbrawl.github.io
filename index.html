@@ -2311,7 +2311,9 @@ const BTN='background:#7a3ad8;color:#fff;border-radius:12px;padding:12px 18px;fo
 const btn=(p,t,f,css)=>{const b=el(BTN+(css||''),t,p);b.onclick=f;return b};
 const CANCEL=';background:#4b3a8a';
 /* ICE: STUN công cộng. Khác mạng di động (CGNAT) thường cần TURN — thêm vào đây: {urls:'turn:host:443',username:'...',credential:'...'} */
-const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}],PO={config:{iceServers:ICE}};
+const TURN_HOST='relay1.expressturn.com',TURN_USER='000000002111700641',TURN_PASS='+U1xXGcjRwH9D4/2crdITBQRrSk=';
+const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.expressturn.com:3478'},
+ {urls:['turn:'+TURN_HOST+':3478?transport=udp','turn:'+TURN_HOST+':3478?transport=tcp','turns:'+TURN_HOST+':443?transport=tcp'],username:TURN_USER,credential:TURN_PASS}],PO={config:{iceServers:ICE}};
 const tuneSend=(call,w)=>{try{const s=call.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video');if(!s)return;const pr=s.getParameters();pr.encodings=pr.encodings&&pr.encodings.length?pr.encodings:[{}];const en=pr.encodings[0];en.maxBitrate=2e6;en.maxFramerate=30;en.scaleResolutionDownBy=Math.max(1,w/960);pr.degradationPreference='maintain-framerate';s.setParameters(pr)}catch(x){}};
 const goFull=()=>{try{const d=document.documentElement;if(d.requestFullscreen)d.requestFullscreen().catch(()=>{});if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(x){}};
 return{
@@ -2319,20 +2321,22 @@ lanH(){return !!(this.lan&&this.lan.role==='host')},
 lanS(){return !!(this.lan&&this.lan.sync)},
 lanGs(){return this.lanS()&&this.lan.role==='guest'},
 lanSH(){return this.lanS()&&this.lan.role==='host'},
-lanSend(m){const c=this.lan&&this.lan.conn;if(c&&c.open)c.send(m)},
+/* fast=true: kênh không đảm bảo (mất gói thì bỏ, không chờ) cho input liên tục + snapshot; còn lại đi kênh tin cậy */
+lanFast(on){const L=this.lan;try{const ch=L.conn.peerConnection.createDataChannel('f',{negotiated:true,id:77,ordered:false,maxRetransmits:0});ch.onmessage=e=>{try{on(JSON.parse(e.data))}catch(x){}};L.ch=ch}catch(x){}},
+lanSend(m,fast){const L=this.lan,c=L&&L.conn;if(!L)return;if(fast&&L.ch&&L.ch.readyState==='open'){m.q=L.q=(L.q|0)+1;try{L.ch.send(JSON.stringify(m));return}catch(x){}}if(c&&c.open)c.send(m)},
 /* chế độ ĐỒNG BỘ: cả hai máy cùng chạy game; mỗi bên gửi input/chiêu của bóng mình, host gửi snapshot sửa vị trí + máu */
 lanInstall(){const L=this.lan,P=Object.getPrototypeOf(this);L.t0=L.ts=0;this.lanD=0;
  for(const n of['cast','ult']){const f=P[n];this[n]=(...a)=>{if(!this.lanD&&a[0]===this.pb&&this.ph==='fight')this.lanSend({t:'in',[n]:n==='cast'?{dir:a[1],pt:a[2]}:1});this.lanD++;try{return f.apply(this,a)}finally{this.lanD--}}}},
 lanTick(){const L=this.lan,t=performance.now();if(!L||!L.conn||t-L.t0<33)return;L.t0=t;
- if(this.ph==='fight'&&this.pb){const i=this.pin_();this.lanSend({t:'in',x:i.x,y:i.y,boost:!!(this.nit.on||this.keys.SHIFT.isDown)})}
- if(L.role==='host'&&this.ph==='fight'&&this.bl.length===2&&t-L.ts>=50){L.ts=t;this.lanSend({t:'s',b:this.bl.map(b=>[+b.x.toFixed(1),+b.y.toFixed(1),+b.vx.toFixed(1),+b.vy.toFixed(1),b.hp,b.rg,b.nit])})}},
+ if(this.ph==='fight'&&this.pb){const i=this.pin_();this.lanSend({t:'in',x:i.x,y:i.y,boost:!!(this.nit.on||this.keys.SHIFT.isDown)},true)}
+ if(L.role==='host'&&this.ph==='fight'&&this.bl.length===2&&t-L.ts>=50){L.ts=t;this.lanSend({t:'s',b:this.bl.map(b=>[+b.x.toFixed(1),+b.y.toFixed(1),+b.vx.toFixed(1),+b.vy.toFixed(1),b.hp,b.rg,b.nit])},true)}},
 lanGuestData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;
  switch(m.t){
  case'hi':L.sync=!!m.sync;break;
  case'go':if(!L.sync||!L.mk||!T[m.hk])break;this.lanGone();this.sel=L.mk;this.bk=m.hk;this.m22=false;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.lanInstall();break;
  case'round':if(!this.lanGs()||!ARS[m.ar]||!MODS[m.mod])break;L.am={ar:ARS[m.ar],mod:MODS[m.mod]};if(m.n===1)this.lives={p:3,b:3};this.round=(m.n|0)-1;this.clr();this.newRound();break;
- case'in':if(this.en&&this.en.ctl&&this.en.ctl.push)this.en.ctl.push(m);break;
- case's':if(this.ph!=='fight'||this.bl.length!==2||!Array.isArray(m.b))break;
+ case'in':if(m.q!==undefined){if(m.q<=(L.rq||0))break;L.rq=m.q}if(this.en&&this.en.ctl&&this.en.ctl.push)this.en.ctl.push(m);break;
+ case's':if(m.q!==undefined){if(m.q<=(L.rq||0))break;L.rq=m.q}if(this.ph!=='fight'||this.bl.length!==2||!Array.isArray(m.b))break;
   m.b.forEach((q,i)=>{const b=this.bl[i];if(!b||!Array.isArray(q))return;const mine=b===this.pb,dx=q[0]-b.x,dy=q[1]-b.y;
    if(!mine||Math.hypot(dx,dy)>60){const k=mine?.5:.35;b.x+=dx*k;b.y+=dy*k;b.vx=q[2];b.vy=q[3]}b.hp=q[4];b.rg=q[5];b.nit=q[6]});break;
  case'end':if(this.lanGs()&&(this.ph==='fight'||this.ph==='cd')){(m.hp||[]).forEach((h,i)=>{if(this.bl[i])this.bl[i].hp=+h||0});this.end()}break;
@@ -2360,10 +2364,10 @@ lanHost(sync){const code=Math.random().toString(36).slice(2,6).toUpperCase(),L=t
   el('font-size:14px;color:#c9a6ff','Đưa mã này cho bạn bè rồi chờ họ vào…',o);btn(o,'Huỷ',()=>this.lanClose(),CANCEL)})});
  p.on('connection',c=>{if(this.lan!==L||L.conn){c.close();return}L.conn=c;
   c.on('data',m=>this.lanHostData(m));c.on('close',()=>this.lanDropped('Đối thủ đã thoát'));
-  const go=()=>{c.send({t:'hi',sync:L.sync});this.lanPick(k=>{L.hk=k;this.lanWait('Đang chờ đối thủ chọn bóng…');this.lanTryStart()})};c.open?go():c.on('open',go)})},
+  const go=()=>{this.lanFast(m=>this.lanHostData(m));c.send({t:'hi',sync:L.sync});this.lanPick(k=>{L.hk=k;this.lanWait('Đang chờ đối thủ chọn bóng…');this.lanTryStart()})};c.open?go():c.on('open',go)})},
 lanHostData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;
  if(m.t==='pick'&&T[m.k]&&!L.gk){L.gk=m.k;this.lanTryStart()}
- else if(m.t==='in'&&this.en&&this.en.ctl&&this.en.ctl.push)this.en.ctl.push(m)},
+ else if(m.t==='in'&&this.en&&this.en.ctl&&this.en.ctl.push){if(m.q!==undefined){if(m.q<=(L.rq||0))return;L.rq=m.q}this.en.ctl.push(m)}},
 lanTryStart(){const L=this.lan;if(!L||!L.hk||!L.gk||L.started)return;L.started=true;this.lanGone();if(L.sync){L.conn.send({t:'go',hk:L.hk});this.sel=L.hk;this.bk=L.gk;this.lanInstall();this.start();return}
  try{const st=this.game.canvas.captureStream(30);st.getVideoTracks().forEach(t=>{t.contentHint='motion'});L.call=L.peer.call(L.conn.peer,st);[800,3000].forEach(d=>setTimeout(()=>tuneSend(L.call,this.game.canvas.width),d))}catch(e){this.lanFail({type:'stream'});return}
  this.sel=L.hk;this.bk=L.gk;this.start()},
@@ -2371,7 +2375,7 @@ lanTryStart(){const L=this.lan;if(!L||!L.hk||!L.gk||L.started)return;L.started=t
 lanJoin(code){const L=this.lan={role:'guest',peer:null,conn:null};this.lanWait('Đang kết nối tới '+code+'…');
  const p=L.peer=new Peer(undefined,PO);p.on('error',e=>this.lanFail(e));p.on('disconnected',()=>{try{p.reconnect()}catch(x){}});
  p.on('open',()=>{const c=L.conn=p.connect(PRE+code,{reliable:true});
-  c.on('data',m=>this.lanGuestData(m));c.on('open',()=>this.lanPick(k=>{if(!L.sync)goFull();L.mk=k;c.send({t:'pick',k});this.lanWait('Đang chờ host bắt đầu…')}));
+  c.on('data',m=>this.lanGuestData(m));c.on('open',()=>this.lanFast(m=>this.lanGuestData(m)));c.on('open',()=>this.lanPick(k=>{if(!L.sync)goFull();L.mk=k;c.send({t:'pick',k});this.lanWait('Đang chờ host bắt đầu…')}));
   c.on('close',()=>this.lanDropped('Host đã thoát'))});
  p.on('call',call=>{call.answer();L.call=call;call.on('stream',s=>this.lanView(s))});
  this.time.delayedCall(15000,()=>{if(this.lan===L&&!(L.conn&&L.conn.open))this.lanFail({type:'timeout'})})},
