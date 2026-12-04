@@ -2386,10 +2386,33 @@ lanGoFight(){const L=this.lan;if(!this.lanGs())return;
  this.cd=0;this.cdWait=0;this.ph='fight';SFX.play('go');
  this.cdText.setText('GO!').setScale(.4).setAlpha(1);
  this.tweens.add({targets:this.cdText,scale:1.3,alpha:0,duration:600,ease:'Cubic.Out'})},
+lanOpp(m){const L=this.lan,o=this.en;if(!L||!o||this.ph!=='fight'||o.dead||!Array.isArray(m.p)||m.p.length<4||!m.p.every(Number.isFinite))return;if(m.r!==undefined&&m.r!==this.round)return;L.op={x:m.p[0],y:m.p[1],vx:m.p[2],vy:m.p[3],t:performance.now()}},
+lanCapBegin(a,b){if(!this.lanS()||this.bl.length!==2||a.team===b.team)return null;return this.lanCap=[]},
+lanCapEnd(cap,a,b){this.lanCap=null;const L=this.lan;if(!cap||!L)return;
+ let me=0,op=0,nl=0;for(const c of cap){if(c.nl)nl=1;if(c.t===this.pb)me+=c.d;else if(c.t===this.en)op+=c.d}
+ if(me<=0&&op<=0)return;
+ const t=performance.now(),rec={t,me,op,nl,id:(L.hid=(L.hid|0)+1),done:0},r0=this.round;(L.hits=L.hits||[]).push(rec);if(L.hits.length>8)L.hits.shift();
+ const rh=L.rhit;
+ if(rh&&!rh.used&&t-rh.t<450){rh.used=1;rec.done=1;this.lanSettle(rec,rh.m);this.lanSend({t:'hit',re:1,id:rh.m.id,r:r0,me,op,nl})}
+ else{this.lanSend({t:'hit',id:rec.id,r:r0,me,op,nl});setTimeout(()=>{if(this.lan===L&&!rec.done&&this.round===r0&&this.ph==='fight'){rec.done=1;this.lanApply(rec.me,rec.op,rec.nl)}},900)}},
+lanDmg(b,d,nl){if(!b||b.dead||!Number.isFinite(d)||d<=0)return;const h0=b.hp;b.hp-=d;if(nl&&b.hp<1)b.hp=Math.min(h0,1);this.lanHitT=performance.now()},
+lanApply(me,op,nl){this.lanDmg(this.pb,me,nl);this.lanDmg(this.en,op,nl)},
+lanSettle(rec,m){this.lanApply((rec.me+m.op)/2,(rec.op+m.me)/2,rec.nl||m.nl)},
+lanHit(m){const L=this.lan;if(!L||!m||this.ph!=='fight'||!Number.isFinite(m.id)||!Number.isFinite(m.me)||!Number.isFinite(m.op))return;if(m.r!==undefined&&m.r!==this.round)return;
+ const k=v=>Math.max(0,Math.min(200,v)),mm={id:m.id,me:k(m.me),op:k(m.op),nl:!!m.nl},t=performance.now(),hs=L.hits||[],r0=this.round;
+ if(m.re){const rec=hs.find(h=>h.id===m.id);if(!rec||rec.done)return;rec.done=1;this.lanSettle(rec,mm);return}
+ const rec=[...hs].reverse().find(h=>!h.done&&t-h.t<900);
+ if(rec){rec.done=1;this.lanSettle(rec,mm);this.lanSend({t:'hit',re:1,id:m.id,r:r0,me:rec.me,op:rec.op,nl:rec.nl});return}
+ const rh=L.rhit={t,m:mm,used:0};
+ setTimeout(()=>{if(this.lan===L&&!rh.used&&this.round===r0&&this.ph==='fight'){rh.used=1;this.lanApply(mm.op,mm.me,mm.nl)}},450)},
 lanTick(){const L=this.lan,t=performance.now();
+ if(L&&this.ph!=='fight')L.op=null;
+ if(L&&L.op&&this.en&&!this.en.dead){const o=this.en,p=L.op,age=Math.min(.12,(t-p.t)/1000),dt=Math.min(.05,(t-(L.ct||t))/1000),tx=p.x+p.vx*age,ty=p.y+p.vy*age,dx=tx-o.x,dy=ty-o.y;
+  if(Math.hypot(dx,dy)>160){o.x=tx;o.y=ty;o.vx=p.vx;o.vy=p.vy}else{const k=1-Math.exp(-dt*16);o.x+=dx*k;o.y+=dy*k;o.vx+=(p.vx-o.vx)*k;o.vy+=(p.vy-o.vy)*k}}
+ if(L)L.ct=t;
  if(L&&L.pend&&(this.ph==='fight'||this.ph==='cd')){const m=L.pend;L.pend=null;this.lanApplyEnd(m)}
  if(!L||!L.conn||t-L.t0<33)return;L.t0=t;
- if(this.ph==='fight'&&this.pb){const i=this.pin_();this.lanSend({t:'in',x:i.x,y:i.y,boost:!!(this.nit.on||this.keys.SHIFT.isDown)},true)}
+ if(this.ph==='fight'&&this.pb){const i=this.pin_();const b0=this.pb;this.lanSend({t:'in',x:i.x,y:i.y,boost:!!(this.nit.on||this.keys.SHIFT.isDown),r:this.round,p:b0.dead?null:[+b0.x.toFixed(1),+b0.y.toFixed(1),+b0.vx.toFixed(1),+b0.vy.toFixed(1)]},true)}
  if(L.role==='host'&&this.ph==='fight'&&this.bl.length===2&&t-L.ts>=50){L.ts=t;
   this.lanSend({t:'s',r:this.round,ft:+this.ft.toFixed(3),b:this.bl.map(b=>{const n=(v,d)=>+((+v||0).toFixed(d));return[n(b.x,1),n(b.y,1),n(b.vx,1),n(b.vy,1),n(b.hp,2),n(b.rg,2),n(b.nit,2),b.dead?1:0,b.rv?1:0,n(b.acd,2),n(b.ut,2),n(b.sh,2),n(b.gh,2),n(b.dm,2),n(b.pw,2),n(b.ss,2),n(b.tc,2)]})},true)}},
 lanSyncLives(m){if(Array.isArray(m.lv)&&m.lv.length===2&&m.lv.every(Number.isFinite))this.lives={p:m.lv[1],b:m.lv[0]}},
@@ -2413,17 +2436,15 @@ lanGuestData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=pe
   if(m.n===1)this.lives={p:3,b:3};this.round=m.n-1;this.clr();this.newRound();break;
  case'fight':if(!this.lanGs())break;if(m.r!==undefined&&m.r!==this.round)break;
   L.goFight=true;if(this.ph==='mod'||this.ph==='cd')this.lanGoFight();break;
- case'in':if(!okQ(L,m))break;if(this.en&&this.en.ctl&&this.en.ctl.push)this.en.ctl.push(m,this);break;
+ case'hit':this.lanHit(m);break;
+ case'in':if(!okQ(L,m))break;if(this.en&&this.en.ctl&&this.en.ctl.push)this.en.ctl.push(m,this);this.lanOpp(m);break;
  case's':if(!okQ(L,m))break;if(m.r!==undefined&&m.r!==this.round)break;
   if(!Array.isArray(m.b)||m.b.length!==2)break;
   if(this.ph==='cd'||this.ph==='mod')this.lanGoFight();
   if(this.ph!=='fight'||this.bl.length!==2)break;
   if(Number.isFinite(m.ft)&&Math.abs(m.ft-this.ft)>.08)this.ft=m.ft;
   for(let i=0;i<2;i++){const b=this.bl[i],q=m.b[i];if(!b||!Array.isArray(q)||q.length<17||!q.every(Number.isFinite))continue;
-   const mine=b===this.pb,dx=q[0]-b.x,dy=q[1]-b.y,d=Math.hypot(dx,dy);
-   if(d>120||q[16]>.65){b.x=q[0];b.y=q[1];b.vx=q[2];b.vy=q[3]}
-   else if(d>(mine?6:3)){const k=mine?(d>45?.45:.22):(d>45?.55:.32);b.x+=dx*k;b.y+=dy*k;b.vx+=(q[2]-b.vx)*k;b.vy+=(q[3]-b.vy)*k}
-   b.hp=Math.max(0,q[4]);b.rg=q[5];b.nit=q[6];
+   if(performance.now()-(this.lanHitT||0)>800)b.hp=Math.max(0,q[4]);b.rg=q[5];b.nit=q[6];
    if(!b.rv&&q[8]){b.rv=1;this.clrSt(b);this.pop(b.x,b.y-b.r-30,'ĐẶC QUYỀN TỬ THẦN!','#ff3355');this.ring(b.x,b.y,RSR*1.2,0xff3355);this.spark(b.x,b.y,0xff3355,20)}else if(q[8])b.rv=1;
    if(!b.dead&&q[7]){b.dead=1;b.hp=0;Status.clear(b);Graves.add(this,b);this.spark(b.x,b.y,T[b.k].c,24);this.pop(b.x,b.y-b.r-10,'K.O.','#ff6a6a')}
    if(Math.abs(q[9]-b.acd)>.15)b.acd=q[9];if(Math.abs(q[10]-b.ut)>.15)b.ut=q[10];
@@ -2511,7 +2532,8 @@ lanHostData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=per
  case'pick':if(isK(m.k)&&!L.gk){L.gk=m.k;this.lanTryStart()}break;
  case'away':L.away=!!m.v;break;
  case'bye':this.lanGuestLost(L,'Đối thủ đã thoát.');break;
- case'in':if(!okQ(L,m))return;if(this.en&&this.en.ctl&&this.en.ctl.push)this.en.ctl.push(m,this);break}},
+ case'hit':this.lanHit(m);break;
+ case'in':if(!okQ(L,m))return;if(this.en&&this.en.ctl&&this.en.ctl.push)this.en.ctl.push(m,this);this.lanOpp(m);break}},
 lanTryStart(){const L=this.lan;if(!L||!L.hk||!L.gk||L.started)return;L.started=true;this.lanGone();clearTimeout(L.ptm);
  L.pend=null;L.goFight=false;
  try{L.conn.send({t:'go',hk:L.hk})}catch(x){}
@@ -2646,7 +2668,7 @@ sweep(b,x,y,r){for(const p of this.pins)if(!p.st&&Math.hypot(p.x-x,p.y-y)<r)this
 /* ▸ MODULE scene/skill-glue — Cầu nối kỹ năng: sát thương, trạng thái, ult, cast */
 Scene.mixin('skill-glue',(()=>{'use strict';return{
 /* ---------- Kỹ năng ---------- */
-hurt(t,d,src){return Combat.damage(this,t,d,src)},
+hurt(t,d,src){if(this.lanCap){const h0=t.hp,r=Combat.damage(this,t,d,src);if(r!==false){this.lanCap.push({t,d:r,nl:!!this.nlt});t.hp=h0}return r}return Combat.damage(this,t,d,src)},
 rage(b,v){Combat.addRage(this,b,v)},
 addSt(b,id,dur,src){return Status.add(this,b,id,dur,src)},
 has(b,id){return Status.has(b,id)},
@@ -2721,7 +2743,7 @@ coll(a,b,key=0){
  if(a.rd>0)a.rd=0;if(b.rd>0)b.rd=0;a.x-=nx*ov*b.m/M;a.y-=ny*ov*b.m/M;b.x+=nx*ov*a.m/M;b.y+=ny*ov*a.m/M;
  const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny,ho=-rv/(Math.hypot(b.vx-a.vx,b.vy-a.vy)||1)>=.85;
  if(rv<0){const va=Math.max(0,a.vx*nx+a.vy*ny),vb=Math.max(0,-(b.vx*nx+b.vy*ny)),j=-1.85*rv/(1/a.m+1/b.m),imp=-rv;const ka=this.kf(a),kb=this.kf(b);a.vx-=j*nx/a.m*ka;a.vy-=j*ny/a.m*ka;b.vx+=j*nx/b.m*kb;b.vy+=j*ny/b.m*kb;a.sq=b.sq=1;
-  const hm=this.hcm||(this.hcm={});if(this.ph==='fight'&&imp>70&&(hm[key]||0)<=0){hm[key]=.4;this.nlt=!ho;this.hit(a,b,imp,va);this.hit(b,a,imp,vb);this.nlt=false;if(imp>230)this.slam(a,b,imp,nx,ny);this.lavPass(a,b);this.lavPass(b,a);this.vecCol(a,b,imp);this.vecCol(b,a,imp)}
+  const hm=this.hcm||(this.hcm={});if(this.ph==='fight'&&imp>70&&(hm[key]||0)<=0){hm[key]=.4;const cap=this.lanCapBegin(a,b);this.nlt=!ho;this.hit(a,b,imp,va);this.hit(b,a,imp,vb);this.nlt=false;if(imp>230)this.slam(a,b,imp,nx,ny);this.lavPass(a,b);this.lavPass(b,a);this.vecCol(a,b,imp);this.vecCol(b,a,imp);this.lanCapEnd(cap,a,b)}
   else if(imp>70)this.spark((a.x+b.x)/2,(a.y+b.y)/2,0xffffff,5)}
 },
 step(dt){
