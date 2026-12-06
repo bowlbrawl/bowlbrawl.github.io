@@ -17,16 +17,17 @@
  data/balls             Bảng bóng T (chỉ số, nội dung bị động/chủ động), ult UL, nhóm GROUPS, tag TAGS
  engine/status          MODULE Status: hệ thống trạng thái (hiệu ứng)
  engine/skills          MODULE Skills: sổ đăng ký kỹ năng/ult (Skills.def / Skills.get)
- config/constants       Hằng số gameplay, danh mục (PU, MODS, CATS, ARS), hàm tiện ích (mass, sh, rnd, cl)
+ config/constants       Hằng số gameplay, danh mục (PU, MODS, ARS), hàm tiện ích (mass, sh, rnd, cl)
  audio/sfx              Âm thanh SFX (WebAudio)
  engine/core            Quy tắc bảo vệ code (@LOCK) + MODULE Core: bước thời gian, damp, prune
  engine/combat          MODULE Combat: sát thương, nộ, va chạm
- kits/classic           Combat.kit của các bóng gốc (steel, thief, gale, rapier, lua, doc, dien, frost, golem, magic, striker, rap)
+ kits/classic           Combat.kit của các bóng gốc (steel, thief, gale, reaper, lua, doc, dien, frost, golem, magic, striker, rapier)
  engine/graves          MODULE Graves: mộ của bóng bị hạ
  engine/summons         MODULE Summons: vật triệu hồi
  engine/fog             MODULE Fog: sương mù nhiều nguồn nhìn
  engine/projectiles      MODULE Projectiles: sổ đăng ký đạn/mũi tên/bóng bay (để vật cản chặn chung)
  engine/world           MODULE World: sổ đăng ký vật cản / vật phẩm / vật triệu hồi trên sân (obs, minimap, bảng tổng hợp)
+ engine/motion          MODULE Motion: chuyển động cưỡng bức (dir/pull/push/dash) thay cho cờ rời vkp, mgp, rd
  engine/kits            MODULE Kits: sổ đăng ký kit riêng từng bóng (Kits.define / Kits.install)
  engine/controllers     MODULE Controllers: bộ điều khiển bóng (Human / Bot / Remote / Dummy), Controllers.define
  kits/magician          Kit Magician: bộ bài, hộp hề nổ, ảo ảnh, ult
@@ -143,7 +144,7 @@ const T={
   p:{n:'Nhiễm độc',d:'Cú húc trúng gây độc 3,5 giây.'},a:{n:'Vũng độc',d:'Thả vũng độc kéo dài 5 giây dưới chân. Ai đứng trong đó đều bị nhiễm độc.',cd:10}},
  lua:{n:'Inferno',c:0xb5161d,c2:0xff9a6a,hp:320,r:20.67,d:10,mm:1.363,
   p:{n:'Bỏng lửa',d:'Cú húc trúng gây bỏng 3 giây.'},a:{n:'Cầu lửa',d:'Bắn cầu lửa về phía đối thủ, gây 14 sát thương.',cd:6}},
- rapier:{n:'Reaper',c:0x7a1230,c2:0xff8aa0,hp:280,r:19.33,d:8,mm:1.177,
+ reaper:{n:'Reaper',c:0x7a1230,c2:0xff8aa0,hp:280,r:19.33,d:8,mm:1.177,
   p2:{n:'Đặc quyền của Tử thần',d:'Một lần trong trận, khi nhận sát thương chí mạng sẽ không chết mà hồi lại 80 máu, xoá mọi trạng thái xấu và bất tử trong 1 giây.'},
   p:{n:'Lưỡi hái hút máu',d:'Cứ 3 giây tự vung lưỡi hái xoay một vòng quanh mình (tầm quét 80), gây 12 sát thương, gây chảy máu 3 giây (3 sát thương mỗi giây) và hồi máu bằng 100% sát thương đó. Va chạm hút 25% sát thương gây ra. Lưỡi hái gây thêm 50% sát thương lên mục tiêu dưới 30% máu.'},a:{n:'Liềm lướt',d:'Lướt nhanh theo hướng đang đi và chém ngay một vòng (tầm 80), 0,3 giây sau chém thêm một vòng nữa. Mỗi vòng chém hút 100% máu và gây chảy máu.',cd:8}},
  portal:{n:'Warper',c:0x3a6bff,c2:0xa8c4ff,hp:315,r:20.5,d:9,mm:1.34,
@@ -156,7 +157,7 @@ const T={
   p:{n:'Giá lạnh',d:'Cú húc trúng và mọi đạn băng làm chậm đối thủ (giảm gia tốc và tốc độ tối đa).'},a:{n:'Băng tiễn',d:'Bắn mũi tên băng về phía đối thủ: 12 sát thương, làm chậm 3 giây.',cd:5}},
  magnet:{n:'Magnet',c:0xe040c0,c2:0xffc2f2,hp:315,r:20.5,d:9,mm:1.34,
   p:{n:'Từ trường',d:'Tạo vùng điện từ trường bán kính 200 quanh bạn: đối thủ trong vùng bị giảm 20% tốc độ và gắn trạng thái "Nhiễm từ" trong 4 giây.'},a:{n:'Xung từ',d:'Đẩy đối thủ trong phạm vi 200 ra xa với lực mạnh và hút đối thủ ngoài 200 về phía bạn với lực hút mạnh, gây 20 sát thương và gắn "Nhiễm điện" 4 giây (3 sát thương mỗi 0,5 giây).',cd:9}},
- rap:{n:'Rapier',c:0x2d3f8f,c2:0xc9d8ff,hp:285,r:19.5,d:15,mm:1.2,
+ rapier:{n:'Rapier',c:0x2d3f8f,c2:0xc9d8ff,hp:285,r:19.5,d:15,mm:1.2,
   p:{n:'Điểm yếu',d:'Mỗi đối thủ bị gắn 1 điểm yếu ngẫu nhiên ở một trong 4 hướng (trái, phải, trên, dưới), hiển thị là vùng đỏ lớn quanh đối thủ. Va chạm hoặc kỹ năng thường trúng điểm yếu sẽ kích hoạt: gây thêm 15 sát thương rồi điểm yếu đổi hướng. Khi va vào điểm yếu, Rapier lướt xuyên qua đối thủ và không nhận sát thương va chạm.'},a:{n:'Đâm lướt',d:'Giữ nút kỹ năng và kéo để chọn hướng, thả ra để đâm kiếm và lướt một đoạn về phía trước, luôn xuyên qua đối thủ trên đường lướt: 12 sát thương. Nếu xuyên qua đúng điểm yếu: 20 sát thương và kích hoạt điểm yếu (+15).',cd:7}},
  lav:{n:'Lavender',c:0xa78bd9,c2:0xeadcff,hp:315,r:20.5,d:10,mm:1.34,
   p:{n:'Đâm tự động',d:'Lao với tốc độ cao rồi va chạm (đối thủ hoặc tường): tự ngắm mục tiêu gần nhất trong 40 đơn vị và "Đâm kiếm" - 20 sát thương, hồi 10 máu. Hồi chiêu 8s.'},a:{n:'Ném hoa',d:'Giữ nút và kéo để chọn hướng, thả ra để ném hoa đi 200 đơn vị. Trúng: choáng 3s, mọc 3 hoa đứng yên quanh mục tiêu (tồn tại 8s). Chạm hoa: "Đâm kiếm" + cộng 0,5s choáng nếu mục tiêu còn gần.',cd:10}},
@@ -217,13 +218,13 @@ const UL={steel:{n:'Địa chấn',d:'Nhảy lên rồi dậm mạnh xuống, t�
  dien:{n:'Lôi cầu',d:'4 giây: khối lượng 0, tốc độ cố định bằng tốc độ tối đa thường, không quán tính, khoá nitro. Liên tục phóng xung điện tầm 200: 1,5 sát thương mỗi 0,2 giây, chỉ gắn Giật điện 1 lần.',need:100,r:9999},
  doc:{n:'Đại dịch',d:'Nhiễm độc đối thủ 6 giây và thả 3 vũng độc quanh họ.',need:110,r:320},
  lua:{n:'Bão lửa',d:'Bắn 12 cầu lửa toả ra mọi hướng, mỗi quả 14 sát thương.',need:100,r:9999},
- rapier:{n:'Thần chết',d:'3,5 giây: lưỡi hái xoay liên tục, mỗi 0,25 giây chém 8 sát thương và hút 50%, kéo đối thủ trong tầm 230 lại gần và di chuyển nhanh hơn. Kết thúc: vung liềm cực đại tầm 120 gây 20 sát thương, hút 100% và hất văng đối thủ.',need:90,r:150},
+ reaper:{n:'Thần chết',d:'3,5 giây: lưỡi hái xoay liên tục, mỗi 0,25 giây chém 8 sát thương và hút 50%, kéo đối thủ trong tầm 230 lại gần và di chuyển nhanh hơn. Kết thúc: vung liềm cực đại tầm 120 gây 20 sát thương, hút 100% và hất văng đối thủ.',need:90,r:150},
  portal:{n:'Hoán đổi',d:'Đổi chỗ với đối thủ, gây 30 sát thương và làm choáng 1,5 giây; trong 3 giây sau đó húc gây sát thương gấp đôi (+100%) và nhận ít hơn 50% sát thương.',need:80,r:320},
  golem:{n:'Núi chuyển',d:'4 giây: khối lượng x3 và cú húc gây thêm 50% sát thương.',need:110,r:180},
  gale:{n:'Lốc xoáy',d:'Hút đối thủ về phía mình, gây 15 sát thương, choáng 1,2 giây, rồi tăng tốc 3 giây.',need:90,r:300},
  frost:{n:'Bão tuyết',d:'1,5 giây: bắn liên tục băng tiễn vào đối thủ, mỗi mũi 8 sát thương và làm chậm 3 giây.',need:100,r:400},
  magnet:{n:'Hố đen',d:'Tạo hố đen bán kính 180 ngay chỗ đang đứng, hút mọi đối thủ và vật thể trên sân (kể cả khối Cubic), gây 5 sát thương mỗi 0,2 giây trong 3 giây. Sau đó nén lại và nổ (bán kính 160) gây 30 sát thương.',need:120,r:180},
- rap:{n:'Kiếm vũ',d:'3 giây: bất tử, hoá thành một tia sáng lướt qua lại xuyên đối thủ trong tầm 180 (không điều khiển được, khoá nitro). Mỗi lần xuyên qua gây 4 sát thương.',need:100,r:180},
+ rapier:{n:'Kiếm vũ',d:'3 giây: bất tử, hoá thành một tia sáng lướt qua lại xuyên đối thủ trong tầm 180 (không điều khiển được, khoá nitro). Mỗi lần xuyên qua gây 4 sát thương.',need:100,r:180},
  lav:{n:'Hoa vũ',d:'Chỉ dùng được khi có hoa trên bản đồ. Tự lướt nhanh nhặt hết hoa, mỗi bông chạm vào đều "Đâm kiếm" và cộng 0,5s choáng.',need:90,r:9999},
 striker:{n:'Siêu sút',d:'Cướp lấy bóng và tung cú sút siêu tốc về phía đối thủ, xuyên qua mọi người: 30 sát thương, choáng 1,5 giây, hất văng mạnh. Nếu bóng vào khung thành trong lúc bay, bàn thắng gây 40 sát thương.',need:100,r:480},
 cubic:{n:'Sàn nhấp nhô',d:'Chia bản đồ thành các ô vuông. Lần lượt từng ô sáng lên báo hiệu, nhô lên rồi hạ xuống (lan từ chỗ bạn ra xa). Đối thủ chạm vào ô đang nhô lên chịu 10 sát thương mỗi ô.',need:100,r:9999},
@@ -243,8 +244,8 @@ const GROUPS=[{id:'melee',n:'MELEE',c:0xff8a2a},{id:'ranged',n:'RANGED',c:0x2ee6
 /* @LOCK:PICK Mỗi bóng có danh sách tag; bóng xuất hiện ở MỌI section có tag tương ứng (kiểu MOBA). Thêm/sửa tag là bóng tự vào/ra section. */
 const TAGS={/* tag đầu = vai trò chính (tag không còn ảnh hưởng nộ cần cho ult) */
  /* TANK */   steel:['tank','melee'],golem:['tank','melee'],
- /* MELEE */  jugg:['melee','tank'],forge:['melee','tank'],lancer:['melee','agility'],fiend:['melee','agility'],thief:['melee','agility'],rap:['melee','agility'],lav:['melee','agility'],
- /* DOT */    rapier:['melee','dot'],devourer:['melee','dot'],hexsword:['melee','dot'],doc:['dot','melee'],lua:['dot','ranged'],dien:['dot','ranged'],
+ /* MELEE */  jugg:['melee','tank'],forge:['melee','tank'],lancer:['melee','agility'],fiend:['melee','agility'],thief:['melee','agility'],rapier:['melee','agility'],lav:['melee','agility'],
+ /* DOT */    reaper:['melee','dot'],devourer:['melee','dot'],hexsword:['melee','dot'],doc:['dot','melee'],lua:['dot','ranged'],dien:['dot','ranged'],
  /* RANGED */ celest:['ranged','dot'],frost:['ranged'],magnet:['ranged'],striker:['ranged','agility'],cubic:['ranged','tank'],vector:['ranged','agility'],magic:['ranged','agility'],
  /* AGILITY */echo:['agility','ranged'],portal:['agility','melee'],gale:['agility','melee']};
 for(const k in T){T[k].tg=TAGS[k]||['melee']}/* đã bỏ: ranged/agility không còn cộng +20 nộ cho ult — nộ cần = UL[k].need */
@@ -263,7 +264,7 @@ const Status=(()=>{
     stun = choáng cứng (acc 0, frz 1, khoá chiêu/nitro/lướt) · daze = choáng nhẹ (acc .3) · slow = làm chậm (acc + spd, lấy MIN, không nhân dồn)
     dot = rút máu (dps liên tục hoặc tick+dmg, stack) · conf = loạn thần · mark = dấu ấn (chỉ để kit tra Status.get)
     Thông số động: Status.add(sc,b,id,dur,src,{dmg,dps,acc,spd,tick}) ghi đè lên bản gắn đó (vd Hexsword đốt/chậm theo số kiếm). */
- const RES_TYPE={steel:{stun:.5,daze:.5,slow:.5}};/* Steel chịu một nửa thời gian các hiệu ứng khống chế/làm chậm (tra theo type, trạng thái mới tự áp dụng) */
+ const RES_TYPE={steel:{stun:.5,daze:.5,slow:.5,pull:.5}};/* pull = lực hút/kéo (Magnet...) *//* Steel chịu một nửa thời gian các hiệu ứng khống chế/làm chậm (tra theo type, trạng thái mới tự áp dụng) */
  const DEFS={
   stun:{n:'Choáng nhẹ',type:'daze',c:0xfff27a,acc:.3},
   lstun:{n:'Choáng',type:'stun',c:0xeadcff,acc:0,frz:1},
@@ -287,8 +288,11 @@ const Status=(()=>{
  const fresh=()=>({});
  const get=(b,id)=>{const s=b.st[id];return s&&s.t>0?s:null};
  const has=(b,id)=>!!get(b,id);
+ /* hệ số kháng của bóng b với loại hiệu ứng type (1 = không kháng) — dùng cho cả hiệu ứng không phải trạng thái, vd lực hút */
+ const resMul=(b,type)=>{const r=RES_TYPE[b.k];return r&&r[type]!==undefined?r[type]:1};
  const clear=b=>{b.st={}};
  /* thêm / gia hạn hiệu ứng; trả false nếu bóng đang miễn nhiễm (chết, ẩn, khiên, trên không). opt = thông số động ghi đè (dmg/dps/acc/spd/tick) */
+ /* @LOCK:REUSE cổng gắn trạng thái DUY NHẤT (miễn nhiễm, ccBlock, RES_TYPE xử lý ở đây). Hiệu ứng mới => khai báo Status.DEFS theo type có sẵn, KHÔNG tự tạo timer/cờ riêng */
  const add=(sc,b,id,dur,src,opt)=>{
   if(b.dead||b.gh>0||b.sh>0||b.air)return false;
   if(Skills.call(sc,b.k,'ccBlock',b,id))return false;/* hook ccBlock: miễn nhiễm khống chế (vd Juggernaut, kits/jugg) */
@@ -318,7 +322,7 @@ const Status=(()=>{
   if(d.frz){const f=Math.exp(-8*dt);b.vx*=f;b.vy*=f}
   if(s.t<=0)delete b.st[id]}};
  const draw=(sc,g,b,fy,r)=>{if(b.dead)return;for(const id in b.st){const s=b.st[id];if(s.t<=0)continue;const d=DEFS[id];(FX[d.fx||'rays'])(sc,g,b,fy,r,d.c,d)}};
- return{DEFS,FX,RES_TYPE,fresh,get,has,hasType,isLocked,clear,add,accMul,spdMul,step,draw};
+ return{DEFS,FX,RES_TYPE,fresh,get,has,hasType,isLocked,resMul,clear,add,accMul,spdMul,step,draw};
 })();
 const STS=Status.DEFS;/* giữ tên cũ để mã khác đọc tên/màu hiệu ứng */
 </script>
@@ -349,6 +353,7 @@ const Skills=(()=>{
  const get=k=>{const r=REG[k];if(!r)return NONE;const W=WRAP[k];if(!W)return r;
   if(CACHE[k])return CACHE[k];const o=Object.assign({},r);for(const f in W)o[f]=W[f].reduce((fn,w)=>w(fn),r[f]);return CACHE[k]=o};
  /* call(sc,k,hook,...args): gọi hook của bóng k với this = scene; không có hook thì trả undefined */
+ /* @LOCK:NO-BRANCH điểm gọi hook duy nhất cho code chung: Skills.call(sc,k,hook,...). Hành vi riêng của bóng/cơ chế đặt trong Skills.def của chính nó, KHÔNG rẽ nhánh theo b.k ở nơi khác */
  const call=(sc,k,f,...a)=>{const h=get(k)[f];return h?h.apply(sc,a):undefined};
  /* ===== LOẠI KỸ NĂNG (danh sách chung cho mọi bóng): mỗi bóng có 2 ô — a (chủ động) và u (ult) — thuộc đúng 1 loại:
     dir    Định hướng: kéo/chạm để chọn hướng bắn/lao. Bị vật cản (băng bích, khối Cubic...) chặn như đạn (World.blockStep / World.rayDist)
@@ -376,7 +381,7 @@ const Skills=(()=>{
  const RAW={
   steel:['self','self'],thief:['self','range'],gale:['self','range'],doc:['self','range'],
   dien:['range:220','self'],magnet:['global','range'],devourer:['global','range'],
-  lua:['dir','self'],frost:['dir','range'],rapier:['dir','range'],rap:['dir','range'],portal:['dir','range'],golem:['dir','self'],
+  lua:['dir','self'],frost:['dir','range'],reaper:['dir','range'],rapier:['dir','range'],portal:['dir','range'],golem:['dir','self'],
   striker:['dir','range'],lav:['dir','global'],vector:['dir','global'],magic:['dir','self'],echo:['dir','self'],jugg:['dir','self'],
   hexsword:['dir','global'],forge:['dir','range'],lancer:['dir','range'],
   cubic:['point:660','global'],celest:['point:420','global']};
@@ -385,10 +390,10 @@ const Skills=(()=>{
 })();
 </script>
 <script data-module="config/constants">
-/* ▸ MODULE config/constants — Hằng số gameplay, danh mục (PU, MODS, CATS, ARS), hàm tiện ích (mass, sh, rnd, cl) */
+/* ▸ MODULE config/constants — Hằng số gameplay, danh mục (PU, MODS, ARS), hàm tiện ích (mass, sh, rnd, cl) */
 const PU={sh:{n:'Bất tử 3s',c:0x5ce1ff},hp:{n:'+35 máu',c:0x7dff8a},dm:{n:'Sát thương x2',c:0xff8a2a},ar:{n:'Tên truy đuổi',c:0xff2d95}},PUK=Object.keys(PU);
 const MODS=[{id:'fog',n:'Sương mù',d:'Tầm nhìn bị thu hẹp quanh bóng của bạn.'},{id:'laser',n:'Laser xoay',d:'Tia laser quét quanh tâm sàn, chạm vào là mất máu.'},{id:'nit',n:'Nitro vô hạn',d:'Nitro không bao giờ cạn, cứ thế mà lao!'}];
-const CATS=[{id:'all',n:'Tất cả',w:56},{id:'str',n:'Strength',w:76,d:'Nặng, trâu máu, húc đau.',k:['steel','lua','dien','golem','rap','forge']},{id:'agi',n:'Agility',w:70,d:'Nhanh nhẹn, né tránh và di chuyển linh hoạt.',k:['thief','rapier','portal','gale','rap','lav','striker']},{id:'rng',n:'Ranged',w:66,d:'Tấn công từ xa, không cần húc trực tiếp.',k:['lua','dien','frost','striker','magic']},{id:'cc',n:'Crowd Control',w:108,d:'Choáng, hất văng, nhiễm độc đối thủ.',k:['steel','dien','doc','magnet','lav','cubic','vector','magic','forge']}];
+/* (CATS đã bỏ: danh sách nhóm theo bóng nay lấy từ TAGS/T[k].tg ở data/balls) */
 const WD=[[-1,0],[1,0],[0,-1],[0,1]],WKA=PI*55/180,WKC=Math.cos(WKA),HSP=320,FLR=200,FLS=600,FLH=20;
 const RSR=80,SBR=9,GWH=65,GDP=34,CSZ=44;
 const VCMAX=10,VZN=250,VZV=380,VZP=1.5,VCL=8,VCDUR=5,VCARR=3,VRNG=200,VDV=3;/* Vector: stack tối đa / bán kính cấm / bề rộng vùng giảm tốc / hệ số Zeno / thời gian tồn tại mũi tên / thời gian ult / số mũi tên tối đa */
@@ -549,6 +554,7 @@ const Combat=(()=>{
   SPD_BASE:100,SPD_DIV:340,SPD_MAX:1.4,SPD_GAIN:.8,SPD_CRIT:1.6,
   SOAK_DEF:1,THORNS:1.5};
  const REG={},NONE={};
+ /* @LOCK:NO-BRANCH đăng ký hook chiến đấu riêng từng bóng (Combat.kit). Bị động/đặc thù khai báo ở đây, KHÔNG thêm if theo mã bóng vào damage/hit */
  const kit=(k,h)=>{if(h===undefined)return REG[k]||NONE;REG[k]=Object.assign(REG[k]||{},h)};
  /* cộng nộ (chỉ trong giao tranh, không khi đang ult/đã gục), tối đa bằng nộ yêu cầu */
  const addRage=(sc,b,v)=>{if(sc.ph!=='fight'||b.ut>0||b.dead)return;b.rg=Math.min(T[b.k].u.need,b.rg+v)};
@@ -556,6 +562,7 @@ const Combat=(()=>{
  const credit=(sc,src,d)=>sc.rage(src,d*CFG.RAGE_PER_DMG);
  const knockFactor=b=>{const h=kit(b.k).kb;return h?h(b):1};
  /* áp sát thương lên t; trả false nếu miễn nhiễm, ngược lại trả lượng sát thương thực */
+ /* @LOCK:REUSE cổng sát thương DUY NHẤT (nộ, giáp, đỡ đạn, xuyên, ult noRg đều chạy qua đây). Không tự trừ hp/cộng nộ ở nơi khác; cần khác biệt => thêm hook vào Combat.kit */
  const damage=(sc,t,d,src,o)=>{
   const dt0=!!(o&&o.dot);/* dt0: sát thương theo thời gian (đốt/độc...): vẫn bị miễn nhiễm/giảm sát thương, nhưng không bị đỡ đạn, không nhân am, không kích onDeal */
   if(t.gh>0||t.sh>0||t.air)return false;
@@ -599,18 +606,18 @@ const Combat=(()=>{
 })();
 </script>
 <script data-module="kits/classic">
-/* ▸ MODULE kits/classic — Hành vi va chạm (Combat.kit) của các bóng gốc: steel, rap, gale, striker, rapier, thief, dien, doc, lua, magic, frost, golem */
+/* ▸ MODULE kits/classic — Hành vi va chạm (Combat.kit) của các bóng gốc: steel, rapier, gale, striker, reaper, thief, dien, doc, lua, magic, frost, golem */
 /* Tách khỏi engine/combat để Combat chỉ chứa công thức chung; thêm bóng mới = thêm Combat.kit('mã',{...}) trong module của bóng đó. */
  Combat.kit('steel',{
   soak:b=>b.ss>0?.7:1,
   thorns:(sc,a,b,d)=>{if(b.ss>0&&!sc.nrf){const r=sc.hurt(a,d*Combat.CFG.THORNS,b);sc.pop(a.x,a.y-a.r-6,r===false?'Né!':Math.round(r),'#aab8d8');sc.spark((a.x+b.x)/2,(a.y+b.y)/2,0xdbe4f5,12);sc.cameras.main.shake(110,.004)}},
   kb:b=>b.ss>0?0:.25});
-Combat.kit('rap',{noHit:a=>a.ut>0});
+Combat.kit('rapier',{noHit:a=>a.ut>0});
 Combat.kit('gale',{dodge:(sc,a,b)=>{if(RNG.next()<.25){sc.pop(b.x,b.y-b.r-6,'Né gió!','#b5ffe6');sc.spark(b.x,b.y,0xb5ffe6,8);return true}return false}});
 Combat.kit('striker',{
   defend:(sc,a,b,imp)=>{if(sc.sb&&sc.sb.h===b&&imp>150)sc.sbLoose(b,a)},
   mul:(sc,a)=>sc.sb&&sc.sb.h===a?1.25:1});
-Combat.kit('rapier',{
+Combat.kit('reaper',{
   reviving:t=>!t.rv,
   onHit:(sc,a,b,real)=>{if(real===false)return;const hl=real*.25;a.hp=Math.min(a.max,a.hp+hl);sc.pop(a.x,a.y-a.r-10,'+'+Math.round(hl),'#7dff8a')}});
 Combat.kit('thief',{onHit:(sc,a,b,real)=>{
@@ -757,7 +764,7 @@ const Projectiles=(()=>{
 /* ▸ MODULE engine/world — MODULE World: sổ đăng ký vật cản / vật phẩm / vật triệu hồi trên sân (obs, minimap, bảng tổng hợp) */
 /* ===== MODULE World: SỔ ĐĂNG KÝ mọi thứ nằm trên sân: vật cản, vật phẩm, vật triệu hồi. Thêm loại mới = thêm 1 lệnh World.define({...}).
    Trường: id · name · group ('obstacle' vật cản (MẶC ĐỊNH chặn chiêu định hướng + đạn của đội khác như tường băng, xem World.blockStep; tắt bằng block:false) | 'item' vật phẩm | 'summon' vật triệu hồi thật (chỉ hộp hề + ảo ảnh Magician) | 'zone' bẫy/vùng/vật nhặt | 'effect' hiệu ứng/đạn) · get(sc) mảng thể hiện trên scene · src nơi xử lý (spawn/va chạm)
-   solid: 'wall' tường sàn (scene.wall/edge) | 'circle' vòng tròn cứng đi qua obs() (bóng bật ra, vật phẩm/ky không sinh đè) | 'own' tự xử lý va chạm trong kit | null không cản
+   solid: 'wall' tường sàn (scene.wall/edge) | 'circle' vòng tròn cứng đi qua obs() (bóng bật ra, vật phẩm/ky không sinh đè) | 'shape' cứng theo hình d.blockers(sc): MỌI bóng (địch lẫn mình) va chạm và bật ra như tường map (World.collide, gọi trong scene.wall) | null không cản
    clear: true = không cản bóng nhưng World.blocked vẫn coi là có vật (vật phẩm/ky/bóng đá không sinh đè lên; get(sc) trả mảng {x,y,r}) — hiện chỉ có mộ
    dyn: true (cùng solid:'circle') = danh sách vật cản thay đổi giữa ván -> khi đổi phải gán sc.obsAll=null (hoặc World.dirty(sc)) · mini:{layer,draw} vẽ lên minimap (layer 0 dưới khung nhìn, 1 trên)
    draw(sc,g,cx0,cx1,cy0,cy1) + z: cách vẽ trong thế giới. World.draw(sc,g,z,...) chạy mọi draw có đúng z; render() gọi tại các lớp z=5,10,20,30,40,45,50,60 (xen với phần vẽ khác nên GIỮ NGUYÊN thứ tự), drawArena() gọi z=-1 (vẽ tĩnh vào arenaRT)
@@ -767,9 +774,9 @@ const World=(()=>{
  const define=d=>{KINDS.push(d);if(d.solid==='circle'&&d.dyn)DYN.push(d);if(d.clear)CLEAR.push(d);return d};
  const get=id=>KINDS.find(d=>d.id===id);
  const dirty=sc=>{sc.obsAll=null};
- /* ===== LOGIC CHUNG CỦA VẬT CẢN: mọi def group 'obstacle' MẶC ĐỊNH hoạt động như tường băng — chặn chiêu định hướng (World.rayDist) và chặn đạn của ĐỘI KHÁC (World.blockStep,
+ /* ===== LOGIC CHUNG CỦA VẬT CẢN: mọi def group 'obstacle' MẶC ĐỊNH hoạt động như tường băng — (1) THÂN BÓNG: mọi bóng (địch lẫn mình) va chạm và bật ra như tường map (World.collide); hình có solid:false thì tạm không cản thân; def.onTouch(sc,b,nx,ny,v,q)/q.onTouch chạy khi bóng chạm (kể cả đứng yên bị đè); cú lao rd/hxdash bị hãm khi va mạnh. (2) chặn chiêu định hướng (World.rayDist) và chặn đạn của ĐỘI KHÁC (World.blockStep,
     đạn lấy từ Projectiles.KINDS), đạn của đội chủ vẫn bay qua. Tắt bằng block:false (tường sàn/cột map/mộ: đã có cách xử lý riêng). Hình chặn lấy từ d.blockers(sc) =
-    [{shape:'seg',x1,y1,x2,y2,nx,ny}|{shape:'circle',x,y,r}|{shape:'box',x,y,hs}, team (-1 = chặn mọi đội), onBlock(sc,x,y) tuỳ chọn]; không khai báo thì lấy các vòng {x,y,r} từ get(sc) ===== */
+    [{shape:'seg',x1,y1,x2,y2,nx,ny,th (nửa dày, mặc định 8)}|{shape:'circle',x,y,r}|{shape:'box',x,y,hs}, team (-1 = chặn mọi đội; chỉ dùng cho chặn đạn/chiêu, KHÔNG ảnh hưởng va chạm thân), solid:false tạm không cản thân, onTouch, onBlock(sc,x,y) tuỳ chọn]; không khai báo thì lấy các vòng {x,y,r} từ get(sc) ===== */
  const blockers=sc=>{const o=[];
   for(const d of KINDS){if(d.group!=='obstacle'||d.block===false)continue;
    const a=d.blockers?d.blockers(sc):(d.get?(d.get(sc)||[]):[]).filter(e=>e&&e.r!==undefined).map(e=>({shape:'circle',x:e.x,y:e.y,r:e.r,team:e.own?e.own.team:-1}));
@@ -800,7 +807,7 @@ const World=(()=>{
   for(const q of blockers(sc)){if(q.team===b.team||q.on===false)continue;const h=hit(q,b.x,b.y,b.x+ux*len,b.y+uy*len);
    if(h){const d=h.t*len;if(best<0||d<best){best=d;bq=q;bx=b.x+ux*d;by=b.y+uy*d}}}
   if(bq)fire(sc,bq,bx,by);return best};
- /* mỗi bước chiến đấu (gọi TRƯỚC các bước đạn): đạn điểm bị loại, tia bị cắt ngắn, bóng bay bị bật lại, và các cú lao tới (b.rd / b.hxdash) bị hãm lại */
+ /* mỗi bước chiến đấu (gọi TRƯỚC các bước đạn): đạn điểm bị loại, tia bị cắt ngắn, bóng bay bị bật lại. (Cú lao Motion dash / hxdash nay bị hãm trong World.collide cùng va chạm thân bóng.) */
  const blockStep=(sc,dt)=>{const BL=blockers(sc);if(!BL.length)return;
   for(const q of BL){if(q.on===false)continue;const team=q.team;
    for(const K of Projectiles.KINDS){const arr=sc[K.arr];if(!arr)continue;
@@ -813,9 +820,20 @@ const World=(()=>{
       const qx=o.x+o.vx*dt,qy=o.y+o.vy*dt,h=hit(q,o.x,o.y,qx,qy);
       if(h){const vn=o.vx*h.nx+o.vy*h.ny;o.vx=(o.vx-2*vn*h.nx)*.55;o.vy=(o.vy-2*vn*h.ny)*.55;
        o.x=o.x+(qx-o.x)*h.t+h.nx*8;o.y=o.y+(qy-o.y)*h.t+h.ny*8;o.own=null;o.fly=0;o.mega=0;fire(sc,q,o.x,o.y)}}}
-   for(const b of sc.bl){if(b.dead||b.team===team||!(b.rd>0||b.hxdash>0))continue;const sp=Math.hypot(b.vx,b.vy);if(sp<80)continue;
-    const lx=b.vx/sp*b.r,ly=b.vy/sp*b.r,h=hit(q,b.x-b.vx*dt+lx,b.y-b.vy*dt+ly,b.x+lx,b.y+ly);
-    if(h){const hx=b.x-b.vx*dt+lx+b.vx*dt*h.t,hy=b.y-b.vy*dt+ly+b.vy*dt*h.t;b.x=hx-lx;b.y=hy-ly;b.rd=0;b.hxdash=0;b.vx*=.08;b.vy*=.08;fire(sc,q,hx,hy)}}}};
+}};
+ /* VA CHẠM THÂN BÓNG với mọi vật cản group 'obstacle' (không phân biệt đội): đẩy bóng ra khỏi hình, bật lại bằng đúng hàm bump của tường map (nên onWallBump của từng kit chạy như khi chạm tường) */
+ const collide=(sc,b,bump)=>{if(b.dead||b.air)return;
+  for(const q of blockers(sc)){if(q.on===false||q.solid===false||q.def.body===false)continue;
+   let nx,ny,pen;
+   if(q.shape==='circle'){const dx=b.x-q.x,dy=b.y-q.y,n=Math.hypot(dx,dy),mn=b.r+q.r;if(n>=mn||n<=0)continue;nx=dx/n;ny=dy/n;pen=mn-n}
+   else if(q.shape==='box'){const hs=q.hs,qx=cl(b.x,q.x-hs,q.x+hs),qy=cl(b.y,q.y-hs,q.y+hs),dx=b.x-qx,dy=b.y-qy,n=Math.hypot(dx,dy);if(n>=b.r)continue;
+    if(n>.001){nx=dx/n;ny=dy/n;pen=b.r-n}else{const ox=hs+b.r-Math.abs(b.x-q.x),oy=hs+b.r-Math.abs(b.y-q.y);if(ox<oy){nx=b.x>=q.x?1:-1;ny=0;pen=ox}else{nx=0;ny=b.y>=q.y?1:-1;pen=oy}}}
+   else if(q.shape==='seg'){const sx=q.x2-q.x1,sy=q.y2-q.y1,L2=sx*sx+sy*sy||1,u=cl(((b.x-q.x1)*sx+(b.y-q.y1)*sy)/L2,0,1),px=q.x1+sx*u,py=q.y1+sy*u,dx=b.x-px,dy=b.y-py,n=Math.hypot(dx,dy),mn=b.r+(q.th||8);if(n>=mn)continue;
+    if(n>.001){nx=dx/n;ny=dy/n}else{const L=Math.sqrt(L2);nx=-sy/L;ny=sx/L}pen=mn-n}
+   else continue;
+   b.x+=nx*pen;b.y+=ny*pen;const v=-(b.vx*nx+b.vy*ny);
+   if(v>0){bump(-nx,-ny,v);if(v>80&&((Motion.is(b,'dash')&&!b.md.keep)||b.hxdash>0)){Motion.cancel(b,'dash');b.hxdash=0;b.vx*=.08;b.vy*=.08}if(v>110)fire(sc,q,b.x-nx*b.r,b.y-ny*b.r)}
+   const t=q.onTouch||q.def.onTouch;if(t)t(sc,b,nx,ny,Math.max(v,0),q)}};
  const solids=sc=>{const b=sc.obsBase();let any=false;
   for(let i=0;i<DYN.length;i++){const a=DYN[i].get(sc);if(a&&a.length){any=true;break}}
   return any?(sc.obsAll||(sc.obsAll=b.concat(...DYN.map(d=>d.get(sc)).filter(a=>a&&a.length)))):b};
@@ -842,7 +860,9 @@ const World=(()=>{
 g.fillStyle(c,.18*bl).fillCircle(u.x,y,rr+9).fillStyle(0x1d1038,.95*bl).fillCircle(u.x,y,rr).lineStyle(3,c,bl).strokeCircle(u.x,y,rr);sc.puIcon(g,u.k,u.x,y,rr*.55,c,bl)}}});
  /* ---- vật triệu hồi (Summons.KINDS) + vật cản/vùng (Summons.MARKS): cách vẽ ở bảng SUMMON bên dưới ---- */
  const SUMMON={
-  cb:{name:'Khối Cubic',solid:'own',blockers:sc=>(sc.cb||[]).filter(c=>!c.done&&c.own).map(c=>({shape:'box',x:c.x,y:c.y,hs:CSZ/2,team:c.own.team})),onBlock:(sc,x,y)=>{sc.spark(x,y,CBL,6);sc.ring(x,y,26,CBC)},src:'kits/cubic (va chạm riêng: cbHit/cbStep)',z:50,draw:(sc,g)=>{for(const c of sc.cb||[])sc.drawCube(g,c)}},
+  cb:{name:'Khối Cubic',solid:'shape',blockers:sc=>(sc.cb||[]).filter(c=>!c.done&&c.own).map(c=>({shape:'box',x:c.x,y:c.y,hs:CSZ/2,team:c.own.team,ref:c,solid:c.sp>=.7&&!(c.pull>0)})),onBlock:(sc,x,y)=>{sc.spark(x,y,CBL,6);sc.ring(x,y,26,CBC)},
+  onTouch:(sc,b,nx,ny,v,q)=>{const c=q.ref;if(c&&b.team!==c.own.team&&!(b.gh>0))sc.cbHit(c,b,sc.bl.indexOf(b),v,nx,ny)},/* chạm khối: địch bị 10 sát thương + hất (cbHit); va chạm cứng do World.collide */
+  src:'kits/cubic (cbHit sát thương khi chạm; va chạm cứng ở World.collide)',z:50,draw:(sc,g)=>{for(const c of sc.cb||[])sc.drawCube(g,c)}},
   soul:{name:'Phân hồn Devourer',src:'kits/devourer',z:60,draw:(sc,g,cx0,cx1,cy0,cy1)=>sc.dvSouls(g,cx0,cx1,cy0,cy1)},
   fl:{name:'Hoa Lavender',src:'kits/lavender',z:40,draw:(sc,g)=>{for(const f of sc.fl){const bl=f.l<1.5?(Math.sin(sc.tt*18)>0?1:.35):1,pu=.5+.5*Math.sin(sc.tt*5+f.ph),e=Math.min(1,(f.l0-f.l)*4);g.fillStyle(0xd9b8ff,.18*bl).fillCircle(f.x,f.y,24+pu*4).lineStyle(2,0xe9d8ff,.7*bl).strokeCircle(f.x,f.y,22+pu*3);sc.flower(g,f.x,f.y,13*e,sc.tt*2.6+f.ph,bl)}}},
   mzd:{name:'Ảo ảnh Magician',src:'kits/magician (mzDecoys/mzTgt; vẽ trong kit)'},
@@ -870,7 +890,45 @@ g.fillStyle(c,.18*bl).fillCircle(u.x,y,rr+9).fillStyle(0x1d1038,.95*bl).fillCirc
  /* vẽ minimap của mọi vật triệu hồi (dùng chung Summons.mini, lớp trên khung nhìn) */
  for(const s of Summons.MARKS){const o=SUMMON[s.k]||{};define(Object.assign({id:s.k,name:s.k,group:s.k==='cb'?'obstacle':'zone',solid:null,get:sc=>sc[s.arr],live:s.live,miniShape:s.mini.shape},o))}
  define({id:'summons-mini',hidden:true,group:'summon',mini:{layer:1,draw:(h,sc,mx,my,seen)=>Summons.mini(h,sc,mx,my,seen)}});
- return{KINDS,define,get,dirty,solids,blocked,mini,draw,table,blockers,rayDist,blockStep};
+ return{KINDS,define,get,dirty,solids,blocked,mini,draw,table,blockers,rayDist,blockStep,collide};
+})();
+</script>
+<script data-module="engine/motion">
+/* ▸ MODULE engine/motion — Motion: chuyển động cưỡng bức đặt lên bóng (đẩy thẳng, hút, đẩy ra, lướt) */
+/* ===== MODULE Motion: API chung cho mọi cú "bóng bị/được ép di chuyển", thay cho các cờ rời vkp (Vector), mgp (Magnet), rd (Rapier) từng bị kit khác dùng mượn.
+   Mỗi bóng có tối đa 2 ô: b.mf (lực ép: dir | pull | push — cái đặt sau thay cái trước) và b.md (cú lướt). Cả hai do scene/physics gọi Motion.step mỗi bước (pha 'force' rồi 'dash').
+   Đặt:   Motion.dir(sc,b,ux,uy,v,t,{col})  đẩy thẳng theo hướng, tốc độ v giảm dần còn 35% trong t giây (đặt luôn vx,vy ban đầu)
+          Motion.pull(sc,b,neo,v,t)  hút về phía bóng neo (tốc độ v không đổi, dừng khi chạm: vx,vy x0.2)
+          Motion.push(sc,b,neo,v,t)  đẩy ra xa bóng neo (tốc độ v giảm dần)
+          Motion.dash(sc,b,ux,uy,t,{v,ve})  lướt tốc độ v (mặc định 660) trong t giây rồi còn ve (mặc định 260)
+   Hỏi:   Motion.is(b,'dir'|'pull'|'push'|'dash') hoặc Motion.is(b) = có lực ép nào đang chạy · Motion.get(b) = ô lực ép {k,t,t0,v,col,a} hoặc null
+   Huỷ:   Motion.clear(b) xoá lực ép (hồi sinh, miễn nhiễm, bị cuốn đi) · Motion.cancel(b,'dash') ngắt cú lướt (va chạm, choáng) · Motion.clear(b,'all') xoá cả hai
+   Quy ước: chỉ đẩy lên bóng KHÁC bằng API này, KHÔNG gán b.mf/b.md trực tiếp; kit tự điều khiển chuyển động của chính nó dùng hook Skills.move / moveLate. ===== */
+const Motion=(()=>{
+ const R=(sc,b,dt,col,s)=>{if(Math.random()<dt*60)sc.pp({x:b.x,y:b.y,vx:0,vy:0,l:.25,l0:.25,s:s||3.5,c:col})};
+ const dir=(sc,b,ux,uy,v,t,o)=>{if(sc&&sc.lanMo&&sc.lanMo(b,'dir',{ux,uy,v,t},o))return null;/* LAN: nạn nhân là bóng của mình thì chờ gói từ bên đánh (scene/lan) */
+  const l={k:'dir',ux,uy,v,t,t0:t,col:(o&&o.col)||0xffffff};b.mf=l;b.vx=ux*v;b.vy=uy*v;return l};
+ const toward=(b,a,v,sgn)=>{const dx=a.x-b.x,dy=a.y-b.y,n=Math.hypot(dx,dy)||1;b.vx=sgn*dx/n*v;b.vy=sgn*dy/n*v};
+ const pull=(sc,b,a,v,t,o)=>{if(sc&&sc.lanMo&&sc.lanMo(b,'pull',{v,t},{src:a}))return null;const l={k:'pull',a,v,t,t0:t,col:(o&&o.col)||0x6fa8ff};b.mf=l;toward(b,a,v,1);return l};
+ const push=(sc,b,a,v,t,o)=>{if(sc&&sc.lanMo&&sc.lanMo(b,'push',{v,t},{src:a}))return null;const l={k:'push',a,v,t,t0:t,col:(o&&o.col)||0xff5a7a};b.mf=l;toward(b,a,v,-1);return l};
+ const dash=(sc,b,ux,uy,t,o)=>{b.md={ux,uy,t,v:(o&&o.v)||660,ve:(o&&o.ve!==undefined)?o.ve:260,col:(o&&o.col)||0xe8f0ff,keep:!!(o&&o.keep)};b.dx=ux;b.dy=uy;return b.md};
+ const get=b=>b.mf&&b.mf.t>0?b.mf:null;
+ const is=(b,k)=>k==='dash'?!!(b.md&&b.md.t>0):!!(b.mf&&b.mf.t>0&&(!k||b.mf.k===k));
+ const clear=(b,which)=>{if(which!=='dash')b.mf=null;if(which==='dash'||which==='all')b.md=null};
+ /* va chạm bóng/vật cản: huỷ cú lướt, trừ cú lướt đặt keep:true (vd Juggernaut tự xử lý va chạm trong kit) */
+ const bump=b=>{if(b.md&&b.md.keep)return false;b.md=null;return true};
+ const cancel=(b,k)=>{if(k==='dash')b.md=null;else if(!k||(b.mf&&b.mf.k===k))b.mf=null};
+ /* mỗi bước, gọi từ scene/physics: pha 'force' (sau giới hạn tốc độ) · pha 'dash' (sau hook Skills.move) */
+ const step=(sc,b,dt,ph)=>{
+  if(ph==='dash'){const q=b.md;if(!q)return;q.t-=dt;b.vx=q.ux*q.v;b.vy=q.uy*q.v;b.dx=q.ux;b.dy=q.uy;if(q.t<=0){b.vx=q.ux*q.ve;b.vy=q.uy*q.ve;b.md=null}R(sc,b,dt*50/60,q.col,4);return}
+  const q=b.mf;if(!q)return;q.t-=dt;
+  if(q.k==='dir'){if(q.t<=0||b.gh>0||b.sh>0){b.mf=null;return}const f=.35+.65*q.t/q.t0;b.vx=q.ux*q.v*f;b.vy=q.uy*q.v*f;R(sc,b,dt,q.col);return}
+  const m=q.a;if(q.t<=0||m.dead){b.mf=null;return}
+  const dx=m.x-b.x,dy=m.y-b.y,n=Math.hypot(dx,dy)||1,e=q.t/q.t0;
+  if(q.k==='pull'){if(n<m.r+b.r+10){b.vx*=.2;b.vy*=.2;b.mf=null;return}b.vx=dx/n*q.v;b.vy=dy/n*q.v}
+  else{const f=.35+.65*e;b.vx=-dx/n*q.v*f;b.vy=-dy/n*q.v*f}
+  R(sc,b,dt,q.col)};
+ return{dir,pull,push,dash,get,is,clear,cancel,bump,step};
 })();
 </script>
 <script data-module="engine/kits">
@@ -892,10 +950,14 @@ const Kits=(()=>{const LIST=[];
  const fx=(sc,l,...a)=>{for(const q of FX)if(q.l===l)run(sc,q.m,a)};
  /* Va chạm giữa hai bóng: addPair(loại,thứTự,hàm,cảHaiChiều). loại: 'skip' (true = bỏ qua va chạm) · 'hit' (true = kit đã tự xử lý, bỏ va chạm thường; nhận nx,ny,key) · 'after' (sau khi gây sát thương; nhận imp).
     cảHaiChiều: gọi hàm(a,b,...) rồi hàm(b,a,...). skip/hit dừng ở hàm đầu tiên trả true. Gọi bằng Kits.pair(scene,loại,a,b,...tham số). */
+ /* Chạm tường/cột: addBump(thứTự,hàm(b,v)) — chạy cho MỌI bóng khi chạm tường với v>110 (khác Skills.onWallBump chỉ chạy cho kit của chính bóng đó). Dùng cho dấu/trạng thái đặt lên nạn nhân (Vector vk, Lancer lk...). Gọi bằng Kits.bump(scene,b,v). */
+ const BUMPS=[];
+ const addBump=(o,m)=>{BUMPS.push({o,m});BUMPS.sort((x,y)=>x.o-y.o)};
+ const bump=(sc,b,v)=>{for(const q of BUMPS)run(sc,q.m,[b,v])};
  const PAIRS=[];
  const addPair=(kd,o,m,both)=>{PAIRS.push({kd,o,m,both:!!both});PAIRS.sort((x,y)=>x.o-y.o)};
  const pair=(sc,kd,a,b,...r)=>{for(const q of PAIRS){if(q.kd!==kd)continue;if(run(sc,q.m,[a,b,...r]))return true;if(q.both&&run(sc,q.m,[b,a,...r]))return true}return false};
- return{LIST,define,install,reset,of,addStep,step,addFx,fx,addPair,pair};
+ return{LIST,define,install,reset,of,addStep,step,addFx,fx,addPair,pair,addBump,bump};
 })();
 </script>
 <script data-module="engine/controllers">
@@ -928,12 +990,12 @@ const Controllers=(()=>{
    if(sc&&sc.ph!=='fight'){this.q.length=0;return}
    if(m.cast&&this.q.length<8){const c=m.cast,d=c&&typeof c==='object'?c.dir:null,p=c&&typeof c==='object'?c.pt:null;let dir;
     if(d&&typeof d==='object'){const dx=F(d.x),dy=F(d.y),dn=Math.hypot(dx,dy);if(dn>1e-6)dir={x:dx/dn,y:dy/dn}}
-    let pt;if(p&&typeof p==='object'){pt={};if(p.x!==undefined)pt.x=C(p.x,4000);if(p.y!==undefined)pt.y=C(p.y,4000);if(p.len!==undefined)pt.len=C(p.len,1000);if(p.hx!==undefined)pt.hx=Math.round(C(p.hx,12));if(p.aim!==undefined)pt.aim=!!p.aim}
+    let pt;if(p&&typeof p==='object'){pt={};if(p.x!==undefined)pt.x=C(p.x,4000);if(p.y!==undefined)pt.y=C(p.y,4000);if(p.len!==undefined)pt.len=C(p.len,1200);if(p.hx!==undefined)pt.hx=Math.round(C(p.hx,12));if(p.aim!==undefined)pt.aim=!!p.aim}
     this.q.push({t:'cast',dir,pt})}
-   if(m.ult&&this.q.length<8)this.q.push({t:'ult'})}
+   if(m.ult&&this.q.length<8)this.q.push({t:'ult',hx:m.hx===undefined?undefined:Math.round(C(m.hx,12))})}
   move(){return performance.now()-this.ts>550?{x:0,y:0}:{x:this.in.x,y:this.in.y}}
   boost(){return performance.now()-this.ts>550?false:this.in.boost}
-  act(sc,b){if(sc.ph!=='fight'){this.q.length=0;return}while(this.q.length){const a=this.q.shift();if(b.dead)continue;if(a.t==='ult')sc.ult(b);else sc.cast(b,a.dir||sc.autoDir(b),a.pt)}}
+  act(sc,b){if(sc.ph!=='fight'){this.q.length=0;return}while(this.q.length){const a=this.q.shift();if(b.dead)continue;if(a.t==='ult'){if(a.hx!==undefined)Skills.call(sc,b.k,'lanIn',b,a);sc.ult(b)}else sc.cast(b,a.dir||sc.autoDir(b),a.pt)}}
  }
  /* bù nhìn: đứng yên (chế độ luyện tập) */
  class DummyController extends Controller{}
@@ -955,7 +1017,7 @@ mzSmoke(x,y,n,c,sc){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=30+Math.ra
 mzDist(L){return 60+cl((L-28)/92,0,1)*280},
 mzAim(b,d,L){const D=this.mzDist(L);return this.cbArena(b.x+d.x*D,b.y+d.y*D)},
 mzAuto(b,jit){const o=this.foe(b),j=jit||0;let px,py;if(o&&o!==b&&!o.dead){px=o.x+o.vx*.4;py=o.y+o.vy*.4}else{px=b.x+b.dx*140;py=b.y+b.dy*140}
- px+=(Math.random()-.5)*2*j;py+=(Math.random()-.5)*2*j;const dx=px-b.x,dy=py-b.y,n=Math.hypot(dx,dy)||1,D=cl(n,60,330);return this.cbArena(b.x+dx/n*D,b.y+dy/n*D)}
+ if(j){px+=(RNG.next()-.5)*2*j;py+=(RNG.next()-.5)*2*j}const dx=px-b.x,dy=py-b.y,n=Math.hypot(dx,dy)||1,D=cl(n,60,330);return this.cbArena(b.x+dx/n*D,b.y+dy/n*D)}
 /* bot đối thủ bị ảo ảnh đánh lừa: chọn ngẫu nhiên (giữ ~1s) một trong các ảnh để đuổi theo */,
 mzTgt(b,o){const ds=this.mzd.filter(d=>d.own===o&&d.l>0);if(!ds.length)return o;
  if(!b.mzk||b.mzk.t<=this.tt||b.mzk.o!==o){const im=(o.air&&o.ut>0)?ds:[o,...ds];b.mzk={t:this.tt+.7+Math.random()*.6,o,p:im[Math.random()*im.length|0]}}
@@ -978,7 +1040,7 @@ mzLand(f){const b=f.tgt;if(!b)return;this.mzAdd({k:'stamp',x:b.x,y:b.y-b.r*.2,s:
 /* ---------- Skill: Hộp hề nổ ---------- */,
 mzBox(b,dir,pt){
  const mine=this.mzb.filter(q=>q.own===b&&!q.done);
- const p=(pt&&pt.x!==undefined)?pt:this.mzAuto(b,b===this.pb?0:60);
+ const p=(pt&&pt.x!==undefined)?pt:this.mzAuto(b,b.ctl instanceof Controllers.BotController?60:0);
  if(mine.length>=MZMAX){const o=mine.reduce((a,c)=>c.t0<a.t0?c:a);if(o.st===1)o.lt=Math.max(o.lt,MZFUSE-.14);else o.pre=1}
  const n=Math.hypot(p.x-b.x,p.y-b.y)||1;
  this.mzb.push({own:b,sx:b.x,sy:b.y,x:b.x,y:b.y,tx:p.x,ty:p.y,t:0,st:0,lt:0,h:0,rot:0,sp:(Math.random()<.5?-1:1)*(9+Math.random()*4),nt:0,pk:0,done:0,t0:this.tt,ul:0,pre:0});
@@ -1060,7 +1122,7 @@ mzStep(dt,fight){
   for(const d of this.mzd){
    if(d.l<=0){if(!d.px){d.px=1;this.mzSmoke(d.x,d.y,5,0x8e5cd6,.8);this.mzSpk(d.x,d.y,MZG,8,180,.5);this.ring(d.x,d.y,50,0xb56cff)}continue}
    d.l-=dt;d.sp=Math.min(1,d.sp+dt*4);d.tc-=dt;
-   if(d.tc<=0){d.tc=.35+Math.random()*.45;const a=Math.atan2(d.vy,d.vx)+(Math.random()-.5)*1.1,s=210+Math.random()*70;d.vx=Math.cos(a)*s;d.vy=Math.sin(a)*s}
+   if(d.tc<=0){d.tc=.35+RNG.next()*.45;const a=Math.atan2(d.vy,d.vx)+(RNG.next()-.5)*1.1,s=210+RNG.next()*70;d.vx=Math.cos(a)*s;d.vy=Math.sin(a)*s}
    d.x+=d.vx*dt;d.y+=d.vy*dt;this.mzWall(d);
    const sp=Math.hypot(d.vx,d.vy)||1;d.ph+=sp*dt/d.r;d.rot+=sp*dt/d.r*.25;
    {const q=Math.min(1,dt*10);d.dx+=(d.vx/sp-d.dx)*q;d.dy+=(d.vy/sp-d.dy)*q;const n=Math.hypot(d.dx,d.dy)||1;d.dx/=n;d.dy/=n}
@@ -1259,11 +1321,12 @@ magSkill(b){const cm=this.cameras.main,tg=[];
  for(const o of this.bl){if(o===b||o.team===b.team||o.dead)continue;
   const dx=o.x-b.x,dy=o.y-b.y,n=Math.hypot(dx,dy)||1,push=n<MGR,kk=this.kf(o),v=(push?820:920)*kk;
   const r=this.hurt(o,20,b);if(r===false)continue;
-  if(kk>0){o.mgp={o:b,t:push?.3:.5,t0:push?.3:.5,v,pull:!push};o.vx=(push?dx:-dx)/n*v;o.vy=(push?dy:-dy)/n*v}
+  if(kk>0)Motion[push?'push':'pull'](this,o,b,v,push?.3:.5);
   this.addSt(o,'elec',4,b);this.pop(o.x,o.y-o.r-6,Math.round(r),'#9fe8ff');
   const c=push?0xff5a7a:0x6fa8ff;this.spark(o.x,o.y,c,16);this.ring(o.x,o.y,64,c);tg.push({o,push})}
  this.mgw.push({k:'pulse',x:b.x,y:b.y,own:b,l:.6,l0:.6,tg});
  this.ring(b.x,b.y,MGR,0xe040c0);this.ring(b.x,b.y,110,0xffc2f2);this.spark(b.x,b.y,0xe040c0,22);this.spark(b.x,b.y,0x6fa8ff,10);cm.shake(200,.009);cm.flash(80,224,64,192)},
+mgStep(dt,fight){this.bhStep(dt,fight);/*@LOCK:PRUNE*/prune(this.bh,h=>h.l>0);for(const w of this.mgw)w.l-=dt;/*@LOCK:PRUNE*/prune(this.mgw,w=>w.l>0)},
 bhStep(dt,fight){
  for(const h of this.bh){
   h.t+=dt;h.l=BHT+BHC-h.t;const own=h.own,cmp=h.t>=BHT,R=h.r;h.a+=dt*(3+(cmp?14:0));
@@ -1274,7 +1337,7 @@ bhStep(dt,fight){
   for(const o of this.bl){
    if(o===own||o.team===own.team||o.dead||o.gh>0||o.sh>0||o.air||this.jgImm(o))continue;
    const dx=h.x-o.x,dy=h.y-o.y,n=Math.hypot(dx,dy)||1;if(n>=R+o.r)continue;
-   const v=pw(n)*(o.k==='steel'?.5:1);
+   const v=pw(n)*Status.resMul(o,'pull');
    if(n>14){const st=Math.min(n-14,v*dt);o.x+=dx/n*st;o.y+=dy/n*st}
    o.vx+=(dx/n*v-o.vx)*q;o.vy+=(dy/n*v-o.vy)*q;
    if(Math.random()<dt*4)this.pp({x:o.x,y:o.y,vx:0,vy:0,l:.3,l0:.3,s:3,c:0xff8ae6});
@@ -1319,8 +1382,8 @@ mgDraw(g,p,cx0,cx1,cy0,cy1){
    for(let i=0;i<2;i++){const u=(t*.9+i/2)%1;g.fillStyle(i?0x8fb4ff:0xff8aa8,Math.sin(PI*u)*.9*e).fillCircle(x+dx*u,y+dy*u,2.4)}
    g.lineStyle(2,0xffc2f2,(.25+.35*f)*e).strokeCircle(o.x,o.y,o.r+5+2*Math.sin(t*6))}}
  /* ---- vệt + mũi tên khi bị hút/đẩy ---- */
- for(const b of this.bl){const q=b.mgp;if(!q||b.dead||b.x<cx0-80||b.x>cx1+80||b.y<cy0-80||b.y>cy1+80)continue;
-  const e=q.t/q.t0,sp=Math.hypot(b.vx,b.vy)||1,ux=b.vx/sp,uy=b.vy/sp,px=-uy,py=ux,col=q.pull?0x6fa8ff:0xff5a7a;
+ for(const b of this.bl){const q=Motion.get(b);if(!q||q.k==='dir'||b.dead||b.x<cx0-80||b.x>cx1+80||b.y<cy0-80||b.y>cy1+80)continue;
+  const e=q.t/q.t0,sp=Math.hypot(b.vx,b.vy)||1,ux=b.vx/sp,uy=b.vy/sp,px=-uy,py=ux,col=q.col;
   for(let i=-2;i<=2;i++){const off=i*b.r*.38,len=b.r*(2.2+3.2*e)*(1-Math.abs(i)*.2);g.lineStyle(3.5-Math.abs(i)*.6,i?col:0xffffff,(i?.5:.8)*e).lineBetween(b.x+px*off,b.y+py*off,b.x+px*off-ux*len,b.y+py*off-uy*len)}
   g.lineStyle(3,col,.8*e).strokeCircle(b.x,b.y,b.r+4+3*Math.sin(t*20));
   for(let i=0;i<2;i++){const d=b.r+10+i*9+((t*40)%9);this.mgArrow(g,b.x+ux*d,b.y+uy*d,ux,uy,7,col,.9*e*(1-i*.4))}}
@@ -1377,7 +1440,7 @@ Skills.def('magnet',{
 /* ----- Hook AI ----- */
 Skills.def('magnet',{aiWant:function(b,d){return d>60}});
 /* ----- Đăng ký vòng lặp (Kits.addStep / Kits.addFx) ----- */
-Kits.addFx('floor',10,'mgDraw');
+Kits.addFx('floor',10,'mgDraw');Kits.addStep('post',80,'mgStep');
 </script>
 <script data-module="kits/vector">
 /* ▸ MODULE kits/vector — Kit Vector: mũi tên, vùng cấm, thứ nguyên vô hạn */
@@ -1391,7 +1454,7 @@ vul(b){return b.k==='vector'&&b.ut>0&&!b.dead},
 vecCol(a,b,imp){
  if(a.k==='vector'&&!a.dead&&a.team!==b.team&&(a.vs|0)<VCMAX){a.vs=(a.vs|0)+1;a.mv*=1.05;a.acc*=1.05;this.pop(a.x,a.y-a.r-24,'THỨ NGUYÊN ×'+a.vs,'#ffffff');this.ring(a.x,a.y,a.r*2.6,0xffffff);this.spark(a.x,a.y,0xffffff,8)}
  if(a.vk&&imp>70)this.vkHit(a)},
-vkHit(b){const q=b.vk;if(!q)return;b.vk=null;b.vkp=null;const s=q.src,d=8+q.L*.085;
+vkHit(b){const q=b.vk;if(!q)return;b.vk=null;Motion.clear(b);const s=q.src,d=8+q.L*.085;
  this.am=s&&s.dm>0?2:1;const r=this.hurt(b,d,s);this.am=1;
  if(r!==false){this.pop(b.x,b.y-b.r-6,Math.round(r)+'!','#ffffff');this.spark(b.x,b.y,0xffffff,14);this.ring(b.x,b.y,b.r*2.4,0xffffff);this.cameras.main.shake(120+q.L*.2,.006)}},
 vecCast(b,dir,pt){
@@ -1399,7 +1462,7 @@ vecCast(b,dir,pt){
  if(mk&&mk.dv&&mk.dv.own===b&&!mk.dead){/* Thiên biến Vector: lực mạnh lên mục tiêu bị đánh dấu ở bất kì đâu */
   let ux=dir.x,uy=dir.y,n=Math.hypot(ux,uy);
   if(!pt||n<.01){ux=mk.x-CX;uy=mk.y-CY;n=Math.hypot(ux,uy);if(n<8){const a=RNG.next()*6.2832;ux=Math.cos(a);uy=Math.sin(a);n=1}}
-  ux/=n;uy/=n;const v=900*this.kf(mk);mk.vkp={t:.35,t0:.35,ux,uy,v};mk.vx=ux*v;mk.vy=uy*v;mk.vk={src:b,L:320,t:1.8};
+  ux/=n;uy/=n;const v=900*this.kf(mk);Motion.dir(this,mk,ux,uy,v,.35,{src:b,set:{vk:{L:320,t:1.8}}});mk.vk={src:b,L:320,t:1.8};
   this.vca.push({x:mk.x,y:mk.y,ux,uy,L:150,own:b,l:.55,l0:.55,age:.2,hit:this.bl.slice(),ul:1,fx:1});
   this.vca.push({x:b.x,y:b.y,ux:(mk.x-b.x)/(Math.hypot(mk.x-b.x,mk.y-b.y)||1),uy:(mk.y-b.y)/(Math.hypot(mk.x-b.x,mk.y-b.y)||1),L:Math.hypot(mk.x-b.x,mk.y-b.y),own:b,l:.35,l0:.35,age:.2,hit:this.bl.slice(),ul:1,fx:1});
   this.ring(mk.x,mk.y,mk.r*3,0xffffff);this.spark(mk.x,mk.y,0xffffff,16);this.pop(mk.x,mk.y-mk.r-8,'THIÊN BIẾN','#ffffff');this.cameras.main.shake(160,.008);
@@ -1416,12 +1479,12 @@ vecStep(dt){
    const ex=a.ux*a.L,ey=a.uy*a.L,t=cl(((b.x-a.x)*ex+(b.y-a.y)*ey)/(a.L*a.L),0,1),qx=a.x+ex*t,qy=a.y+ey*t;
    if(Math.hypot(b.x-qx,b.y-qy)>b.r+(a.big?20:5))continue;
    a.hit.push(b);const kk=this.kf(b),v=(300+a.L*2.2)*(a.big?1.7:1)*kk;
-   b.vkp={t:.3,t0:.3,ux:a.ux,uy:a.uy,v};b.vx=a.ux*v;b.vy=a.uy*v;b.vk={src:a.own,L:a.L,t:1.6};
+   Motion.dir(this,b,a.ux,a.uy,v,.3,{src:a.own,set:{vk:{L:a.L,t:1.6},dv:1}});b.vk={src:a.own,L:a.L,t:1.6};
    if(a.own.vmk&&a.own.vmk!==b)a.own.vmk.dv=null;b.dv={own:a.own,t:VDV};a.own.vmk=b;a.own.acd=0;this.pop(b.x,b.y-b.r-24,'Dư vị Vector','#ffffff');
    this.ring(qx,qy,b.r*2.4,0xffffff);this.spark(b.x,b.y,0xffffff,12);this.cameras.main.shake(100,.005);SFX.play('hit',.6);
    a.l=Math.min(a.l,.35)}}
  for(const q of this.bl){if(!q.dv)continue;q.dv.t-=dt;const w=q.dv.own;if(q.dead||w.dead||q.dv.t<=0){if(w.vmk===q){w.vmk=null;if(!w.dead)w.acd=T[w.k].a.cd}q.dv=null}}
- if(this.pb&&this.pb.k==='vector'&&this.skT){const nm=(this.pb.vmk&&this.pb.vmk.dv)?'Thiên biến Vector':T.vector.a.n;if(this.skTn!==nm){this.skTn=nm;this.skT.setText(nm)}}
+ if(this.pb&&this.pb.k==='vector'&&this.skT){const nm=(this.pb.vmk&&this.pb.vmk.dv)?'Thiên biến Vector':T.vector.a.n;if(this.skT.text!==nm)this.skT.setText(nm)}
  /*@LOCK:PRUNE*/prune(this.vca,a=>a.l>0);
  for(const f of this.vcf)f.l-=dt;/*@LOCK:PRUNE*/prune(this.vcf,f=>f.l>0);
 },
@@ -1500,7 +1563,7 @@ Skills.def('vector',{
 /* ----- Hook AI ----- */
 Skills.def('vector',{aiWant:function(b,d){return (b.vmk&&b.vmk.dv)?true:(d>70&&d<VRNG+30)}});
 /* ----- Đăng ký vòng lặp (Kits.addStep / Kits.addFx) ----- */
-Kits.addStep('post',70,'vecStep',1);
+Kits.addStep('post',70,'vecStep',1);Kits.addBump(10,function(b,v){if(b.vk)this.vkHit(b)});
 Kits.addFx('world',30,'vecFx');
 /* ----- Hook vật lý/va chạm ----- */
 Kits.addPair('after',20,'vecCol',1);
@@ -1551,7 +1614,7 @@ cbStep(dt){
    if(c.sp>=.7&&!c.land){c.land=1;this.cameras.main.shake(70,.004);for(let i=0;i<6;i++){const q=Math.random()*6.28;this.parts.push({x:c.x,y:c.y,vx:Math.cos(q)*120,vy:Math.sin(q)*120,l:.35,l0:.35,s:2.5,c:CBL})}}
    if(c.own.dead&&!c.done){c.done=1}
    if(c.done||c.sp<.7)continue;
-   /* chuyển động hút: tăng tốc dần về tâm, xuyên vật thể, kéo đối thủ trên đường đi */
+   /* chuyển động hút: tăng tốc dần về tâm, xuyên vật thể (tạm không cản thân), kéo đối thủ trên đường đi */
    let px=c.x,py=c.y,ddx=0,ddy=0;
    if(c.pull>0){c.pull+=dt;const sp=260+c.pull*c.pull*5200,dx=c.tx-c.x,dy=c.ty-c.y,dd=Math.hypot(dx,dy),st=Math.min(dd,sp*dt);if(dd>.001){ddx=dx/dd*st;ddy=dy/dd*st;c.x+=ddx;c.y+=ddy;c.vx=ddx/dt;c.vy=ddy/dt}
     c.tr.push({x:c.x,y:c.y,l:.32});if(c.tr.length>14)c.tr.shift()}
@@ -1560,9 +1623,7 @@ cbStep(dt){
     if(c.pull>0&&(ddx||ddy)){/* bị cuốn theo khối */
      b.x+=ddx;b.y+=ddy;const k=Math.min(1,dt*30);b.vx+=(c.vx*.7-b.vx)*k;b.vy+=(c.vy*.7-b.vy)*k;
      if(Math.random()<dt*40)this.pp({x:b.x,y:b.y,vx:-c.vx*.15+(Math.random()-.5)*60,vy:-c.vy*.15+(Math.random()-.5)*60,l:.3,l0:.3,s:3,c:0xffffff});continue}
-    let nx,ny,pen;if(d>.001){nx=dx/d;ny=dy/d;pen=b.r-d}else{const ox=hs+b.r-Math.abs(b.x-c.x),oy=hs+b.r-Math.abs(b.y-c.y);if(ox<oy){nx=b.x>=c.x?1:-1;ny=0;pen=ox}else{nx=0;ny=b.y>=c.y?1:-1;pen=oy}}
-    b.x+=nx*pen;b.y+=ny*pen;const v=b.vx*nx+b.vy*ny;if(v<0){b.vx-=1.5*v*nx;b.vy-=1.5*v*ny}
-    this.cbHit(c,b,i,-v,nx,ny)}
+}
    for(const p of c.tr)p.l-=dt;prune(c.tr,p=>p.l>0)}
   /* nổ khi hai khối gặp nhau */
   for(const c of L){if(c.done||!c.pr||c.pr.done||c.pull<=0||c.boomed)continue;const d=c.pr;
@@ -1643,7 +1704,7 @@ drawCube(g,c){
 
 /* ----- Kỹ năng / ult (Skills.def) ----- */
 Skills.def('cubic',{
-  cast:function(b,o,dir,pt,d,k){this.cbInit(b);if(b.cs<=0){if(b===this.pb)this.pop(b.x,b.y-b.r-10,'Hết stack!','#c8caff');return 'stop'}const p=pt||this.cbAuto(b,b===this.pb?0:70),n=Math.hypot(p.x-b.x,p.y-b.y)||1;b.cs--;this.cbPlace(b,p.x,p.y);b.dx=(p.x-b.x)/n;b.dy=(p.y-b.y)/n},
+  cast:function(b,o,dir,pt,d,k){this.cbInit(b);if(b.cs<=0){if(b===this.pb)this.pop(b.x,b.y-b.r-10,'Hết stack!','#c8caff');return 'stop'}const p=pt||this.cbAuto(b,b.ctl instanceof Controllers.BotController?70:0),n=Math.hypot(p.x-b.x,p.y-b.y)||1;b.cs--;this.cbPlace(b,p.x,p.y);b.dx=(p.x-b.x)/n;b.dy=(p.y-b.y)/n},
   ult:function(b,o,cm,u,k){this.cbUlt(b)},
   tick:function(b,o,dt){this.cbInit(b);if(b.cs<CBMAX){b.ct-=dt;if(b.ct<=0){b.ct+=2;b.cs++;this.ring(b.x,b.y,b.r*2.4,CBL);this.spark(b.x,b.y,CBL,6)}}else b.ct=2}
 });
@@ -1683,7 +1744,7 @@ Kits.addFx('world',10,'drawCbFx');
    Khi đủ 6 stack, tích thêm một loại sẽ thay 1 stack của loại ít nhất còn lại. Bị động: mỗi loại kiếm cho đặc tính riêng theo số stack (xem HXD). Ult "Kiếm quyết": đủ 4 stack của một loại là tung được ngay (không cần nộ), tiêu 3 stack loại đó.
    Dữ liệu trên bóng: b.hxs[6] stack · b.hxsel loại chọn gần nhất · b.hxu loại ult đã chốt · b.hxfx hiệu ứng · b.hxt0 thời điểm rèn gần nhất
    Ult không cộng nộ (@LOCK:ULT-RAGE): mọi sát thương/trạng thái của ult chạy trong ult() nên this.noRg=1.
-   methods: hxInit, hxBind, hxTotal, hxSlots, hxIcon, hxSel, hxPick, hxAI, hxHit, hxDeal, hxBurn, hxSlow, hxSpd, hxCap, hxUltType, hxUlt, hxStep, hxRay, hxBlock, hxWorldFx, hxHalo, hxBlade (hình riêng từng loại), hxBack (kiếm lơ lửng sau lưng, lò xo quán tính), hxSword, hxX, hxFxOne, hxDraw, hxHud, hxMenu ----- */
+   methods: hxInit, hxBind, hxTotal, hxSlots, hxIcon, hxSel, hxPick, hxAI, hxHit, hxDeal, hxBurn, hxSlow, hxSpd, hxUltType, hxUlt, hxStep, hxRay, hxBlock, hxWorldFx, hxHalo, hxBlade (hình riêng từng loại), hxBack (kiếm lơ lửng sau lưng, lò xo quán tính), hxSword, hxX, hxFxOne, hxDraw, hxHud, hxMenu ----- */
 const HXMAX=6,HXNEED=4,HXCOST=3;/* tổng stack tối đa / stack tối thiểu của một loại để ult / stack bị tiêu khi ult */
 /* Hằng số cân bằng của kit (mọi con số của đặc tính + ult nằm ở đây để chỉnh một chỗ) */
 const HXD={
@@ -1722,15 +1783,21 @@ Status.FX.frost=(sc,g,b,fy,r,c)=>{const t=sc.tt;g.lineStyle(2.5,0x9fdcff,.6).str
   g.fillStyle(0xd2f1ff,.95).fillTriangle(px+ca*8,py+sa*8,px-sa*3.5,py+ca*3.5,px+sa*3.5,py-ca*3.5)}};
 /* ĐẶC TÍNH (bị động theo số kiếm từng loại):
    Huyết: mul +12%/kiếm (mọi cú húc và Huyết trảm) · Trận: kb = chống bật lùi 10%/kiếm · Hỏa/Băng: onDeal = mọi sát thương hexsword gây ra đều đốt/làm chậm đối thủ
-   (Sinh: hồi máu/giây ở Skills tick; Lôi: tốc độ ở hxSpd/hxCap, được scene gọi trong accM và giới hạn tốc độ) */
+   (Sinh: hồi máu/giây ở Skills tick; Lôi: tốc độ ở hxSpd, qua hook accMul/capMul của Skills.def('hexsword')) */
 Combat.kit('hexsword',{
  mul:(sc,a)=>1+HXD.dmg*((a.hxs&&a.hxs[0])|0),
  kb:b=>Math.max(0,1-HXD.kb*((b.hxs&&b.hxs[5])|0)),
  onDeal:(sc,src,t,d)=>sc.hxDeal(src,t),
  onLanded:(sc,a,b,real)=>sc.hxHit(a,b,real)});
 Skills.def('hexsword',{
+ /* LAN: gửi/nhận loại kiếm đang chọn (scene/lan gọi qua hook, không rẽ nhánh theo mã bóng) */
+ lanPt:function(b,pt){return(pt&&pt.hx!==undefined)?pt:Object.assign({},pt,{hx:b.hxsel})},
+ lanUlt:function(b){return{hx:b.hxsel}},
+ lanIn:function(b,a){b.hxsel=Math.max(0,Math.min(5,a.hx|0))},
+ accMul:function(b){return this.hxSpd(b)},/* Lôi kiếm: +gia tốc */
+ capMul:function(b){return this.hxSpd(b)},/* Lôi kiếm: +tốc độ tối đa */
  cast:function(b,o,dir,pt,d,k){this.hxInit(b);
-  const t=cl(((pt&&pt.hx!==undefined)?pt.hx:(b===this.pb?b.hxsel:this.hxAI(b)))|0,0,5),E=HXS[t];b.hxsel=t;
+  const t=cl(((pt&&pt.hx!==undefined)?pt.hx:(b.ctl instanceof Controllers.BotController?this.hxAI(b):b.hxsel))|0,0,5),E=HXS[t];b.hxsel=t;
   if(this.hxFull(b)){if(b===this.pb)this.pop(b.x,b.y-b.r-10,'Đủ Lục Kiếm — dùng ULT!','#ffe08a');return 'stop'}
   if(b.hxs[t]>=HXMAX){if(b===this.pb)this.pop(b.x,b.y-b.r-10,E.n+' đã đầy!',E.h);return 'stop'}
   const sl=this.hxSlots(b);
@@ -1752,7 +1819,7 @@ Skills.def('hexsword',{
 /* Chiêu ĐỊNH HƯỚNG bị tường băng chặn: bản chắn cho Portal (cổng) cắt điểm đặt tại tường (Cubic/Celestial là loại CHỌN ĐIỂM nên không bị chặn); Rapier/Golem (lao tới) đánh dấu để dừng khi chạm tường. Dùng Skills.wrap nên không phụ thuộc thứ tự nạp module. */
 Skills.wrap('portal','cast',p0=>function(b,o,dir,pt,d,k){const n=Math.hypot(dir.x,dir.y)||1,L=(pt&&pt.len!==undefined)?pt.len:240,h=this.hxRay(b,dir.x/n,dir.y/n,L+36);
  if(h>=0){pt=Object.assign({},pt,{len:Math.max(30,h-20)})}return p0.call(this,b,o,dir,pt,d,k)});
-Skills.wrap('rapier','cast',r0=>function(b,o,dir,pt,d,k){const r=r0.call(this,b,o,dir,pt,d,k);b.hxdash=.5;return r});
+Skills.wrap('reaper','cast',r0=>function(b,o,dir,pt,d,k){const r=r0.call(this,b,o,dir,pt,d,k);b.hxdash=.5;return r});
 Skills.wrap('golem','cast',g0=>function(b,o,dir,pt,d,k){const r=g0.call(this,b,o,dir,pt,d,k);b.hxdash=.5;return r});
 /* ===== Hiệu ứng ult của Hexsword: mỗi hiệu ứng là một phần tử trong this.hxe = {t:loại, own, age, ...}; HXSTEP[loại] cập nhật logic/sát thương, HXDRAW[loại] vẽ ===== */
 const HXSTEP={
@@ -1990,14 +2057,14 @@ hxBurn(a,t,n){n=cl(n|0,1,HXMAX);const fresh=!Status.has(t,'hburn'),dmg=Math.roun
   if(this.addSt(t,'hburn',HXD.burnT,a,{dmg})&&fresh){this.pop(t.x,t.y-t.r-24,'ĐỐT','#ffb066');this.spark(t.x,t.y,0xff8a1f,8)}},
 hxSlow(a,t,n){n=cl(n|0,1,HXMAX);const fresh=!Status.has(t,'hslow'),v=Math.round((1-HXD.slow*n)*100)/100;
   if(this.addSt(t,'hslow',HXD.slowT,a,{acc:v,spd:v})&&fresh){this.pop(t.x,t.y-t.r-24,'CHẬM','#a6e2ff');this.spark(t.x,t.y,0x7fdcff,6)}},
-/* Lôi kiếm: +5% tốc độ mỗi kiếm (gia tốc ở accM, giới hạn tốc độ ở hxCap); hxCap còn gộp hệ số làm chậm của Băng kiếm lên mọi bóng */
+/* Lôi kiếm: +5% tốc độ mỗi kiếm (gia tốc qua hook accMul, giới hạn tốc độ qua hook capMul) */
 hxSpd(b){return(b.k==='hexsword'&&b.hxs)?1+HXD.spd*b.hxs[4]:1},
-hxCap(b){return this.hxSpd(b)},/* phần làm chậm của Băng kiếm nay nằm trong Status.spdMul (min với mọi làm chậm khác) */
+/* (hxCap đã bỏ: phần làm chậm của Băng kiếm nằm trong Status.spdMul; tốc độ Lôi kiếm qua hook accMul/capMul của Skills.def('hexsword')) */
 /* chọn loại ult: ưu tiên loại đang chọn (người chơi) nếu đủ 4 stack, không thì loại nhiều stack nhất; AI không tung Huyết trảm khi đối thủ ngoài tầm quét */
 hxUltType(b){const s=b.hxs;let t=-1;
- if(b===this.pb&&s[b.hxsel]>=HXNEED)t=b.hxsel;
+ if(!(b.ctl instanceof Controllers.BotController)&&s[b.hxsel]>=HXNEED)t=b.hxsel;
  else for(let i=0;i<6;i++)if(s[i]>=HXNEED&&(t<0||s[i]>s[t]))t=i;
- if(t===0&&b!==this.pb){const o=this.foe(b);
+ if(t===0&&b.ctl instanceof Controllers.BotController){const o=this.foe(b);
   if(!o||Math.hypot(o.x-b.x,o.y-b.y)>HXD.slashR-10+o.r){t=-1;for(let i=1;i<6;i++)if(s[i]>=HXNEED&&(t<0||s[i]>s[t]))t=i}}
  return t},
 hxUlt(b,o,cm){
@@ -2029,7 +2096,7 @@ hxStep(dt){for(const q of this.bl)if(q.hxdash>0)q.hxdash-=dt;
  const A=this.hxe;if(!A||!A.length)return;
  for(let i=0;i<A.length;i++){const e=A[i];if(e.done)continue;e.age+=dt;const H=HXSTEP[e.t];if(H)H.call(this,e,dt)}
  for(const w of A)if(w.t==='wall'&&w.fl>0)w.fl-=dt;prune(A,e=>!e.done)},
-/* Băng bích là vật cản đăng ký ở World (hxwall) nên được chặn chung bởi World.blockStep / World.rayDist (đạn trong Projectiles.KINDS, mũi tên bị cắt ngắn, bóng Striker bật lại, cú lao Rap/Rapier/Golem bị hãm); Portal/Cubic được cắt điểm đặt ở lớp bọc Skills.def phía trên. Bóng không bị tường cản thân. */
+/* Băng bích là vật cản đăng ký ở World (hxwall) nên được chặn chung bởi World.blockStep / World.rayDist (đạn trong Projectiles.KINDS, mũi tên bị cắt ngắn, bóng Striker bật lại); mọi bóng va chạm cứng với tường qua World.collide (cú lao Rap/Rapier/Golem bị hãm ở đó); Portal/Cubic được cắt điểm đặt ở lớp bọc Skills.wrap phía trên. */
 hxRay(b,ux,uy,len){return World.rayDist(this,b,ux,uy,len)},
 /* hiệu ứng va vào tường băng: loé trắng, mảnh băng văng, chữ CHẶN (giới hạn tần suất để không dồn chữ) */
 hxBlock(w,x,y){w.fl=.22;this.hxe.push({t:'iceHit',x,y,age:0});this.spark(x,y,0xd2f1ff,8);this.ring(x,y,44,0x9fdcff);
@@ -2206,9 +2273,9 @@ Skills.def('hexsword',{
   drawBack:function(g,b,fy,r,al){if(this.ph==='fight'||this.ph==='cd')this.hxBack(g,b,fy,r,al)},
   drawTop:function(g,b,fy,r,al){if(this.ph==='fight'||this.ph==='cd')this.hxDraw(g,b,fy,r,al)}
 });
-/* Băng bích: vật cản của đội đối diện với đạn/chiêu định hướng (logic chặn chung ở World.blockStep, KHÔNG cản thân bóng). clear = ky/vật phẩm không sinh đè lên tường; get trả các vòng nhỏ dọc tường */
-World.define({id:'hxwall',name:'Băng bích Hexsword',group:'obstacle',solid:'own',clear:true,src:'kits/hexsword (hxBlock; chặn bởi World.blockStep)',
- blockers:sc=>{const o=[];for(const w of sc.hxe||[]){if(w.t!=='wall'||w.done)continue;o.push({shape:'seg',x1:w.x1,y1:w.y1,x2:w.x2,y2:w.y2,nx:w.nx,ny:w.ny,team:w.own.team,on:w.age>.12,onBlock:(sc2,x,y)=>sc2.hxBlock(w,x,y)})}return o},
+/* Băng bích: vật cản cứng — mọi bóng (địch lẫn mình) va chạm như tường map (World.collide), chặn đạn/chiêu định hướng của đội khác (World.blockStep/rayDist). clear = ky/vật phẩm không sinh đè lên tường; get trả các vòng nhỏ dọc tường */
+World.define({id:'hxwall',name:'Băng bích Hexsword',group:'obstacle',solid:'shape',clear:true,src:'kits/hexsword (hxBlock hiệu ứng; va chạm/chặn đạn ở World)',
+ blockers:sc=>{const o=[];for(const w of sc.hxe||[]){if(w.t!=='wall'||w.done)continue;o.push({shape:'seg',x1:w.x1,y1:w.y1,x2:w.x2,y2:w.y2,nx:w.nx,ny:w.ny,th:8,team:w.own.team,on:w.age>.12,onBlock:(sc2,x,y)=>sc2.hxBlock(w,x,y)})}return o},
  get:sc=>{const o=[];for(const w of sc.hxe||[]){if(w.t!=='wall'||w.done)continue;const dx=w.x2-w.x1,dy=w.y2-w.y1,L=Math.hypot(dx,dy)||1,n=Math.max(2,Math.ceil(L/24));
   for(let i=0;i<=n;i++){const u=i/n;o.push({x:w.x1+dx*u,y:w.y1+dy*u,r:14})}}return o}});
 /* ----- Hook ngắm/vẽ thế giới ----- */
@@ -2801,7 +2868,7 @@ lavStab(b,o,fl,big){
  this.stabs.push({x1:b.x,y1:b.y,x2:o.x,y2:o.y,l:.22});this.lavSlash(b,o,ux,uy,big?1:.7);if(big){this.fz=Math.max(this.fz,.07);this.cameras.main.flash(70,215,190,255)}
  if(v!==false){this.pop(o.x,o.y-o.r-6,Math.round(v)+'!','#eadcff');b.hp=Math.min(b.max,b.hp+10);this.pop(b.x,b.y-b.r-22,'+10','#7dff8a');this.spark(o.x,o.y,0xd9b8ff,14);this.cameras.main.shake(110,.006);const kk=this.kf(o);o.vx+=ux*80*kk;o.vy+=uy*80*kk}
  else this.pop(o.x,o.y-o.r-6,'Né!','#c9a6ff');
- if(fl){const s=Status.get(o,'lstun');if(s){s.t+=o.k==='steel'?.25:.5;this.pop(o.x,o.y-o.r-24,'CHOÁNG +0,5s','#d9b8ff')}else if(this.addSt(o,'lstun',.5,b)){o.rd=0;this.pop(o.x,o.y-o.r-24,'CHOÁNG +0,5s','#d9b8ff')}}
+ if(fl){const s=Status.get(o,'lstun');if(s){s.t+=.5*Status.resMul(o,'stun');this.pop(o.x,o.y-o.r-24,'CHOÁNG +0,5s','#d9b8ff')}else if(this.addSt(o,'lstun',.5,b)){Motion.cancel(o,'dash');this.pop(o.x,o.y-o.r-24,'CHOÁNG +0,5s','#d9b8ff')}}
  SFX.play('zap');return v!==false},
 lavSlash(b,o,ux,uy,sc){
  const sg=Math.random()<.5?1:-1,c=Math.cos(sg*.95),s=Math.sin(sg*.95),sx=ux*c-uy*s,sy=ux*s+uy*c,R=(o.r*2.4+34)*sc;
@@ -2810,7 +2877,7 @@ lavSlash(b,o,ux,uy,sc){
  for(let i=0;i<16;i++){const t=Math.random(),u=1-t,px=u*u*q.ax+2*u*t*q.cx+t*t*q.bx,py=u*u*q.ay+2*u*t*q.cy+t*t*q.by,v=120+Math.random()*220;this.parts.push({x:px,y:py,vx:sx*v*(Math.random()-.3)+(Math.random()-.5)*80,vy:sy*v*(Math.random()-.3)+(Math.random()-.5)*80,l:.45,l0:.45,s:2+Math.random()*2.5,c:Math.random()<.5?0xeadcff:0xffffff})}},
 lavFlowerHit(b,o){
  if(!this.addSt(o,'lstun',3,b)){this.pop(o.x,o.y-o.r-6,'Né!','#c9a6ff');this.spark(o.x,o.y,0xeadcff,8);return}
- o.rd=0;this.pop(o.x,o.y-o.r-6,'CHOÁNG 3s','#eadcff');this.ring(o.x,o.y,o.r*2.4,0xeadcff);this.spark(o.x,o.y,0xd9b8ff,16);this.cameras.main.shake(100,.005);
+ Motion.cancel(o,'dash');this.pop(o.x,o.y-o.r-6,'CHOÁNG 3s','#eadcff');this.ring(o.x,o.y,o.r*2.4,0xeadcff);this.spark(o.x,o.y,0xd9b8ff,16);this.cameras.main.shake(100,.005);
  const a0=RNG.next()*6.28,R0=o.r+38;
  for(let i=0;i<3;i++){const a=a0+i*2.0944,ox=Math.cos(a)*R0,oy=Math.sin(a)*R0,p=this.lavClamp(o.x+ox,o.y+oy);this.fl.push({x:p[0],y:p[1],ox,oy,own:b,tg:o,l:8,l0:8,ph:Math.random()*6})}},
 lavClamp(x,y){if(this.ar.c){const dx=x-CX,dy=y-CY,d=Math.hypot(dx,dy),m=S/2-16;if(d>m){x=CX+dx/d*m;y=CY+dy/d*m}}else{x=cl(x,AX+16,AX+S-16);y=cl(y,AY+16,AY+S-16)}return[x,y]},
@@ -2877,11 +2944,11 @@ Kits.addPair('after',10,'lavPass',1);
 <script data-module="kits/rapier">
 /* ▸ MODULE kits/rapier — Kit Rapier: điểm yếu, đòn đâm */
 /* ----- Kit Rapier: Rapier: điểm yếu (wk*), đòn đâm · methods: wkDir, wkTest, wkWedge, wkMarks, wkMarks2, rpHit, wkStrike, rul, rapStep ----- */
-Kits.define('rap',{kinds:['rap'],state:()=>({}),methods:(()=>{'use strict';return{
+Kits.define('rapier',{kinds:['rapier'],state:()=>({}),methods:(()=>{'use strict';return{
 wkDir(r,o){const m=r.wp||(r.wp=new Map());let d=m.get(o);if(d===undefined){d=RNG.next()*4|0;m.set(o,d)}return d},
-wkTest(r,o,nx,ny){if(r.k!=='rap'||r.ut>0||r.team===o.team)return false;const w=WD[this.wkDir(r,o)];return -(nx*w[0]+ny*w[1])>=WKC},
+wkTest(r,o,nx,ny){if(r.k!=='rapier'||r.ut>0||r.team===o.team)return false;const w=WD[this.wkDir(r,o)];return -(nx*w[0]+ny*w[1])>=WKC},
 wkWedge(g,x,y,R,a0,a1){g.beginPath().moveTo(x,y);for(let i=0;i<=14;i++){const a=a0+(a1-a0)*i/14;g.lineTo(x+Math.cos(a)*R,y+Math.sin(a)*R)}g.closePath().fillPath()},
-wkMarks(g,b,fy,r){if(b.dead)return;for(const q of this.bl){if(q.k!=='rap'||q.team===b.team||q.dead||q.ut>0)continue;
+wkMarks(g,b,fy,r){if(b.dead)return;for(const q of this.bl){if(q.k!=='rapier'||q.team===b.team||q.dead||q.ut>0)continue;
   const w=WD[this.wkDir(q,b)],an=Math.atan2(w[1],w[0]),pu=.5+.5*Math.sin(this.tt*7),a0=an-WKA,a1=an+WKA,px=-w[1],py=w[0];
   g.fillStyle(0xff2d4d,.2+.14*pu);this.wkWedge(g,b.x,fy,r+30+pu*5,a0,a1);
   g.lineStyle(12,0xff2d4d,.55+.35*pu).beginPath().arc(b.x,fy,r+9,a0,a1).strokePath();
@@ -2891,12 +2958,12 @@ wkMarks(g,b,fy,r){if(b.dead)return;for(const q of this.bl){if(q.k!=='rap'||q.tea
   const mx=b.x+w[0]*(r+9),my=fy+w[1]*(r+9);
   g.fillStyle(0xff2d4d,1).fillCircle(mx,my,10+pu*3).lineStyle(3,0xffffff,1).strokeCircle(mx,my,16+pu*3).fillStyle(0xffffff,1).fillCircle(mx,my,3.5);
   g.lineStyle(2.5,0xffffff,.95).lineBetween(mx-26,my,mx-19,my).lineBetween(mx+19,my,mx+26,my).lineBetween(mx,my-26,mx,my-19).lineBetween(mx,my+19,mx,my+26)}},
-wkMarks2(g,b,fy,r){if(b.dead)return;for(const q of this.bl){if(q.k!=='rap'||q.team===b.team||q.dead||q.ut>0)continue;
+wkMarks2(g,b,fy,r){if(b.dead)return;for(const q of this.bl){if(q.k!=='rapier'||q.team===b.team||q.dead||q.ut>0)continue;
   const w=WD[this.wkDir(q,b)],an=Math.atan2(w[1],w[0]),pu=.5+.5*Math.sin(this.tt*7);
   g.fillStyle(0xff2d4d,.38+.18*pu);this.wkWedge(g,b.x,fy,r*.97,an-WKA,an+WKA);
   const cx=b.x+w[0]*r*.5,cy=fy+w[1]*r*.5;g.lineStyle(2.5,0xffffff,.95).strokeCircle(cx,cy,r*.2).fillStyle(0xffffff,.95).fillCircle(cx,cy,r*.06)}},
 rpHit(a,b,nx,ny,key){
- const ds=a.team!==b.team,da=ds&&a.k==='rap'&&a.rd>0&&!(a.ut>0),db=ds&&b.k==='rap'&&b.rd>0&&!(b.ut>0);
+ const ds=a.team!==b.team,da=ds&&a.k==='rapier'&&Motion.is(a,'dash')&&!(a.ut>0),db=ds&&b.k==='rapier'&&Motion.is(b,'dash')&&!(b.ut>0);
  const ka=this.wkTest(a,b,nx,ny),kb=this.wkTest(b,a,-nx,-ny),wa=da||ka,wb=db||kb;if(!wa&&!wb)return false;
  if(wa)a.ps=b;if(wb)b.ps=a;
  const hm=this.hcm||(this.hcm={});if((hm[key]||0)>0)return true;hm[key]=.4;
@@ -2904,13 +2971,13 @@ rpHit(a,b,nx,ny,key){
  if(wa)this.wkStrike(a,b,nx,ny,imp,ka);if(wb)this.wkStrike(b,a,-nx,-ny,imp,kb);return true},
 wkStrike(r,o,nx,ny,imp,wk){
  const d0=this.wkDir(r,o),w=WD[d0],dm=r.dm>0?2:1;
- if(r.rd>0){this.am=dm;const v=this.hurt(o,wk?20:12,r);this.am=1;this.pop(o.x,o.y-o.r-6,v===false?'Né!':Math.round(v),'#e8f0ff');this.ring(o.x,o.y,o.r*2.2,0xe8f0ff);this.spark(o.x,o.y,0xe8f0ff,wk?10:6);if(!wk){this.cameras.main.shake(80,.003);SFX.play('zap');return}}
+ if(Motion.is(r,'dash')){this.am=dm;const v=this.hurt(o,wk?20:12,r);this.am=1;this.pop(o.x,o.y-o.r-6,v===false?'Né!':Math.round(v),'#e8f0ff');this.ring(o.x,o.y,o.r*2.2,0xe8f0ff);this.spark(o.x,o.y,0xe8f0ff,wk?10:6);if(!wk){this.cameras.main.shake(80,.003);SFX.play('zap');return}}
  else{this.nrf=1;this.am=1;this.hit(r,o,imp,Math.max(0,r.vx*nx+r.vy*ny));this.nrf=0}
  this.am=dm;const bn=this.hurt(o,15,r);this.am=1;
  if(bn!==false){this.pop(o.x+w[0]*o.r,o.y+w[1]*o.r-o.r-18,'ĐIỂM YẾU +'+Math.round(bn),'#ff4d6d');this.ring(o.x+w[0]*o.r,o.y+w[1]*o.r,46,0xff4d6d);this.spark(o.x+w[0]*o.r,o.y+w[1]*o.r,0xff4d6d,14);this.cameras.main.shake(130,.006);r.wp.set(o,(d0+1+(RNG.next()*3|0))%4)}
  else this.pop(o.x,o.y-o.r-24,'Né!','#c9a6ff');
  r.vx+=nx*140;r.vy+=ny*140;SFX.play('zap')},
-rul(b){return b.ut>0&&b.k==='rap'&&!b.dead},
+rul(b){return b.ut>0&&b.k==='rapier'&&!b.dead},
 rapStep(b,o,dt){
  if(b.tr&&b.tr.length){for(const p of b.tr)p.l-=dt;/*@LOCK:PRUNE*/prune(b.tr,p=>p.l>0)}
  if(!this.rul(b))return;
@@ -2933,29 +3000,29 @@ rapStep(b,o,dt){
 }})()});
 
 /* ----- Kỹ năng / ult (Skills.def) ----- */
-Skills.def('rap',{
-  cast:function(b,o,dir,pt,d,k){let n=Math.hypot(dir.x,dir.y),ux=dir.x,uy=dir.y;if(n<.01){ux=b.dx;uy=b.dy;n=Math.hypot(ux,uy)||1}b.rdx=ux/n;b.rdy=uy/n;b.rd=.3;b.th=.3;b.dx=b.rdx;b.dy=b.rdy;this.ring(b.x,b.y,b.r*2.6,0xe8f0ff);this.spark(b.x,b.y,0xe8f0ff,10)},
-  ult:function(b,o,cm,u,k){b.ut=3;b.sh=3;b.m=.001;b.vx=b.vy=0;b.rd=0;b.ps=null;b.lg=0;b.uw=.12;b.uh=0;b.tr=[];this.ring(b.x,b.y,90,0xc9d8ff);this.ring(o.x,o.y,180,0xc9d8ff);this.spark(b.x,b.y,0xc9d8ff,20)},
+Skills.def('rapier',{
+  cast:function(b,o,dir,pt,d,k){let n=Math.hypot(dir.x,dir.y),ux=dir.x,uy=dir.y;if(n<.01){ux=b.dx;uy=b.dy;n=Math.hypot(ux,uy)||1}Motion.dash(this,b,ux/n,uy/n,.3);b.th=.3;this.ring(b.x,b.y,b.r*2.6,0xe8f0ff);this.spark(b.x,b.y,0xe8f0ff,10)},
+  ult:function(b,o,cm,u,k){b.ut=3;b.sh=3;b.m=.001;b.vx=b.vy=0;Motion.cancel(b,'dash');b.ps=null;b.lg=0;b.uw=.12;b.uh=0;b.tr=[];this.ring(b.x,b.y,90,0xc9d8ff);this.ring(o.x,o.y,180,0xc9d8ff);this.spark(b.x,b.y,0xc9d8ff,20)},
   endUlt:function(b){b.m=mass(b.k);b.vx*=.1;b.vy*=.1;b.lg=0;b.uw=0},
   tick:function(b,o,dt){if(b.th>0)b.th-=dt}
 });
 /* ----- Hook điều khiển/giao diện ----- */
-Skills.def('rap',{autoCast:1,aiAuto:1,ultAuto:1});
+Skills.def('rapier',{autoCast:1,aiAuto:1,ultAuto:1});
 /* ----- Hook vẽ bóng ----- */
-Skills.def('rap',{
+Skills.def('rapier',{
   alphaMul:function(b){return b.ut>0?.6:1},
   ultAura:function(g,b,fy,r){const fo=this.foe(b);if(fo&&fo!==b)g.fillStyle(0xc9d8ff,.06).fillCircle(fo.x,fo.y,180).lineStyle(2,0xc9d8ff,.55).strokeCircle(fo.x,fo.y,180);const ux=b.lx||b.dx,uy=b.ly||b.dy,L=r*4;g.lineStyle(r*.9,0x9ab4ff,.25).lineBetween(b.x-ux*L,fy-uy*L,b.x+ux*r*.8,fy+uy*r*.8);g.lineStyle(r*.38,0xdfe8ff,.6).lineBetween(b.x-ux*L,fy-uy*L,b.x+ux*r*.8,fy+uy*r*.8);g.lineStyle(r*.14,0xffffff,.95).lineBetween(b.x-ux*L*1.1,fy-uy*L*1.1,b.x+ux*r*1.1,fy+uy*r*1.1)}
 });
 /* ----- Hook AI ----- */
-Skills.def('rap',{aiWant:function(b,d){return d<300&&d>80}});
+Skills.def('rapier',{aiWant:function(b,d){return d<300&&d>80}});
 /* ----- Hook vật lý/va chạm ----- */
-Skills.def('rap',{move:function(b,o,dt){this.rapStep(b,o,dt)}});
+Skills.def('rapier',{move:function(b,o,dt){this.rapStep(b,o,dt)}});
 Kits.addPair('hit',10,'rpHit');
 </script>
 <script data-module="kits/reaper">
 /* ▸ MODULE kits/reaper — Kit Reaper: lưỡi hái, hồi sinh */
 /* ----- Kit Reaper: Reaper: lưỡi hái, hồi sinh Tử thần · methods: scythe, reaperFx, tuRevive, reapHit ----- */
-Kits.define('rapier',{kinds:['rapier'],state:()=>({}),methods:(()=>{'use strict';return{
+Kits.define('reaper',{kinds:['reaper'],state:()=>({}),methods:(()=>{'use strict';return{
 scythe(g,x,y,a,L,sz,al,col){
  const c=Math.cos(a),s=Math.sin(a),P=(u,v)=>[x+u*c-v*s,y+u*s+v*c],u0=sz*.55,
  bl=[[-.1,0],[.3,.45],[.25,.95],[-.1,1.35],[-.7,1.5],[-.15,1.1],[-.05,.6],[-.4,.15]],
@@ -2978,29 +3045,29 @@ reaperFx(g,b,fy,r,al){
  }else this.scythe(g,b.x,fy,this.tt*(b.ut>0?16:1.8)+b.ph,r*2.1,r*.9,.95*al,0xffd0da)
 }
 /* ===== CUBIC (mới): stack, khối hút nhau nổ, ult sàn nhấp nhô ===== */,
-tuRevive(b){if(b.k!=='rapier'||b.rv||b.dead)return false;b.rv=1;b.hp=80;this.clrSt(b);b.sh=1;b.gh=0;b.vx*=.2;b.vy*=.2;this.pop(b.x,b.y-b.r-30,'ĐẶC QUYỀN TỬ THẦN!','#ff3355');this.pop(b.x,b.y-b.r-10,'+80','#7dff8a');this.ring(b.x,b.y,RSR*1.2,0xff3355);this.ring(b.x,b.y,b.r*2.5,0xffd0da);this.spark(b.x,b.y,0xff3355,26);this.spark(b.x,b.y,0xffffff,10);this.cameras.main.flash(120,255,60,90);this.cameras.main.shake(160,.008);return true},
+tuRevive(b){if(b.k!=='reaper'||b.rv||b.dead)return false;b.rv=1;b.hp=80;this.clrSt(b);b.sh=1;b.gh=0;b.vx*=.2;b.vy*=.2;this.pop(b.x,b.y-b.r-30,'ĐẶC QUYỀN TỬ THẦN!','#ff3355');this.pop(b.x,b.y-b.r-10,'+80','#7dff8a');this.ring(b.x,b.y,RSR*1.2,0xff3355);this.ring(b.x,b.y,b.r*2.5,0xffd0da);this.spark(b.x,b.y,0xff3355,26);this.spark(b.x,b.y,0xffffff,10);this.cameras.main.flash(120,255,60,90);this.cameras.main.shake(160,.008);return true},
 reapHit(b,o,d,ls){if(o.hp<o.max*.3){d*=1.5;this.pop(o.x,o.y-o.r-24,'GẶT HỒN!','#ff3355')}const r=this.hurt(o,d,b);if(r===false)return false;this.addSt(o,'bleed',3,b);this.ring(o.x,o.y,o.r*2.2,0xff3355);this.pop(o.x,o.y-o.r-6,Math.round(r),'#ff8aa0');const hl=r*ls;b.hp=Math.min(b.max,b.hp+hl);this.pop(b.x,b.y-b.r-10,'+'+Math.round(hl),'#7dff8a');return true}
 }})()});
 
 /* ----- Kỹ năng / ult (Skills.def) ----- */
-Skills.def('rapier',{
+Skills.def('reaper',{
   cast:function(b,o,dir,pt,d,k){const n=Math.hypot(dir.x,dir.y)||1;b.vx=dir.x/n*500;b.vy=dir.y/n*500;b.sl=.35;b.sa=Math.random()*6.28;this.ring(b.x,b.y,b.r*3,0xff8aa0);
-  if(Math.hypot(o.x-b.x,o.y-b.y)<RSR+o.r&&this.reapHit(b,o,12,1)){this.spark(o.x,o.y,0xff8aa0,12)}b.cd=.3},
+  for(const q of this.bl){if(q===b||q.dead||q.team===b.team||Math.hypot(q.x-b.x,q.y-b.y)>=RSR+q.r)continue;if(this.reapHit(b,q,12,1))this.spark(q.x,q.y,0xff8aa0,12)}b.cd=.3},
   ult:function(b,o,cm,u,k){b.ut=3.5;b.cd=0},
-  endUlt:function(b){const o=this.foe(b);b.sl=.35;b.sa=Math.random()*6.28;this.ring(b.x,b.y,RSR*1.5,0xff3355);this.cameras.main.shake(180,.01);if(o&&o!==b&&!o.dead&&Math.hypot(o.x-b.x,o.y-b.y)<RSR*1.5+o.r&&this.reapHit(b,o,20,1)){const n=Math.hypot(o.x-b.x,o.y-b.y)||1,kk=this.kf(o);o.vx+=(o.x-b.x)/n*320*kk;o.vy+=(o.y-b.y)/n*320*kk;this.spark(o.x,o.y,0xff3355,20)}},
+  endUlt:function(b){b.sl=.35;b.sa=Math.random()*6.28;this.ring(b.x,b.y,RSR*1.5,0xff3355);this.cameras.main.shake(180,.01);for(const o of this.bl){if(o===b||o.dead||o.team===b.team||Math.hypot(o.x-b.x,o.y-b.y)>=RSR*1.5+o.r)continue;if(this.reapHit(b,o,20,1)){const n=Math.hypot(o.x-b.x,o.y-b.y)||1,kk=this.kf(o);o.vx+=(o.x-b.x)/n*320*kk;o.vy+=(o.y-b.y)/n*320*kk;this.spark(o.x,o.y,0xff3355,20)}}},
   tick:function(b,o,dt){b.cd-=dt;if(b.sl>0){b.sl-=dt;const ea=b.sa+2*PI*(1-b.sl/.35);for(let i=0;i<2;i++){const a2=ea+(Math.random()-.5)*.2,rr=RSR*(.85+Math.random()*.3);this.parts.push({x:b.x+Math.cos(a2)*rr,y:b.y+Math.sin(a2)*rr,vx:-Math.sin(a2)*160+(Math.random()-.5)*90,vy:Math.cos(a2)*160+(Math.random()-.5)*90,l:.4,l0:.4,s:2+Math.random()*2.5,c:Math.random()<.5?0xff3355:0xffd0da})}}
   if(b.ut>0&&o!==b&&!o.dead){const dx=b.x-o.x,dy=b.y-o.y,n=Math.hypot(dx,dy)||1;if(n<230&&n>b.r*2.5&&o.gh<=0&&!(o.sh>0)&&!o.air&&!(o.ss>0)){o.vx+=dx/n*220*dt;o.vy+=dy/n*220*dt}}
-  if(b.cd<=0){b.cd=b.ut>0?.25:3;b.sl=.35;b.sa=Math.random()*6.28;if(Math.hypot(o.x-b.x,o.y-b.y)<RSR+o.r&&this.reapHit(b,o,b.ut>0?8:12,b.ut>0?.5:1)){o.vx+=(o.x-b.x)*2;o.vy+=(o.y-b.y)*2;this.spark(o.x,o.y,0xff8aa0,12);this.cameras.main.shake(100,.005)}}}
+  if(b.cd<=0){b.cd=b.ut>0?.25:3;b.sl=.35;b.sa=Math.random()*6.28;for(const q of this.bl){if(q===b||q.dead||q.team===b.team||Math.hypot(q.x-b.x,q.y-b.y)>=RSR+q.r)continue;if(this.reapHit(b,q,b.ut>0?8:12,b.ut>0?.5:1)){const kk=this.kf(q);q.vx+=(q.x-b.x)*2*kk;q.vy+=(q.y-b.y)*2*kk;this.spark(q.x,q.y,0xff8aa0,12);this.cameras.main.shake(100,.005)}}}}
 });
 /* ----- Hook vẽ bóng ----- */
-Skills.def('rapier',{
+Skills.def('reaper',{
   ultAura:function(g,b,fy,r){g.lineStyle(3,0xff3355,.7).strokeCircle(b.x,fy,r+10)},
   drawTop:function(g,b,fy,r,al){this.reaperFx(g,b,fy,r,al)}
 });
 /* ----- Hook AI ----- */
-Skills.def('rapier',{aiWant:function(b,d){return d<230&&d>70}});
+Skills.def('reaper',{aiWant:function(b,d){return d<230&&d>70}});
 /* ----- Hook vật lý/va chạm ----- */
-Skills.def('rapier',{
+Skills.def('reaper',{
   accMul:function(b){return b.ut>0?1.6:1},
   revive:function(b){return this.tuRevive(b)}
 });
@@ -3009,8 +3076,9 @@ Skills.def('rapier',{
 /* ▸ MODULE kits/bolt — Kit Bolt: xung điện */
 /* ----- Kit Bolt: Bolt: xung điện · methods: pulse, ine ----- */
 Kits.define('dien',{kinds:['dien'],state:()=>({bolts:[]}),methods:(()=>{'use strict';return{
-pulse(b,o){this.ring(b.x,b.y,200,0xffe14a);
- if(o!==b&&!o.dead&&Math.hypot(o.x-b.x,o.y-b.y)<200){this.am=b.dm>0?2:1;this.ns=b.pp?1:0;const r=this.hurt(o,1.5,b);this.ns=0;this.am=1;if(r!==false){b.pp=1;this.bolts.push({x1:b.x,y1:b.y,x2:o.x,y2:o.y,l:.12});this.spark(o.x,o.y,0xffe14a,3)}}},
+pulse(b,o){this.ring(b.x,b.y,200,0xffe14a);const ns=b.pp?1:0;
+ for(const q of this.bl){if(q===b||q.dead||q.team===b.team||Math.hypot(q.x-b.x,q.y-b.y)>=200)continue;
+  this.am=b.dm>0?2:1;this.ns=ns;const r=this.hurt(q,1.5,b);this.ns=0;this.am=1;if(r!==false){b.pp=1;this.bolts.push({x1:b.x,y1:b.y,x2:q.x,y2:q.y,l:.12});this.spark(q.x,q.y,0xffe14a,3)}}},
 ine(b){return b.ut>0&&b.k==='dien'}
 }})()});
 
@@ -3033,7 +3101,7 @@ Skills.def('dien',{aiWant:function(b,d){return d<210}});
 /* ----- Kit Portal: Portal: cổng dịch chuyển · methods: mkPortal, warp, portalStep ----- */
 Kits.define('portal',{kinds:['portal'],state:()=>({pr:[],pf:[]}),methods:(()=>{'use strict';return{
 ptDist(L){return 40+cl((L-28)/92,0,1)*(S*1.45)},
-mkPortal(b,dir,len){const o=this.foe(b);let dx=dir.x,dy=dir.y;if(b!==this.pb&&o&&b.hp<b.max*.45){dx=-dx;dy=-dy}
+mkPortal(b,dir,len){const o=this.foe(b);let dx=dir.x,dy=dir.y;if(b.ctl instanceof Controllers.BotController&&o&&b.hp<b.max*.45){dx=-dx;dy=-dy}
  const n=Math.hypot(dx,dy)||1,D=len!==undefined?len:240;let x=b.x+dx/n*D,y=b.y+dy/n*D;
  if(this.ar.c){const d=Math.hypot(x-CX,y-CY),m=S/2-40;if(d>m){x=CX+(x-CX)/d*m;y=CY+(y-CY)/d*m}}else{x=cl(x,AX+40,AX+S-40);y=cl(y,AY+40,AY+S-40)}
  for(const q of this.obs()){const d=Math.hypot(x-q.x,y-q.y),m=q.r+36;if(d<m){const u=d||1;x=q.x+(x-q.x)/u*m;y=q.y+(y-q.y)/u*m}}
@@ -3072,7 +3140,7 @@ portalStep(dt){
 /* ----- Kỹ năng / ult (Skills.def) ----- */
 Skills.def('portal',{
   cast:function(b,o,dir,pt,d,k){this.mkPortal(b,dir,pt&&pt.len);},
-  ult:function(b,o,cm,u,k){const x=b.x,y=b.y;b.x=o.x;b.y=o.y;o.x=x;o.y=y;b.tc=o.tc=.9;const r=this.hurt(o,30,b);if(r!==false)this.pop(o.x,o.y-o.r-6,Math.round(r)+'!','#a8c4ff');this.addSt(o,'stun',1.5,b);b.pw=3;this.swapFx(x,y,b.x,b.y);cm.shake(220,.01)}
+  ult:function(b,o,cm,u,k){const x=b.x,y=b.y;b.x=o.x;b.y=o.y;o.x=x;o.y=y;b.tc=o.tc=.9;const r=this.hurt(o,30,b);if(r!==false)this.pop(o.x,o.y-o.r-6,Math.round(r)+'!','#a8c4ff');this.addSt(o,'stun',1.5,b);b.pw=3;this.wall(b);this.wall(o);this.swapFx(x,y,b.x,b.y);cm.shake(220,.01)}
 });
 /* ----- Hook điều khiển/giao diện ----- */
 Skills.def('portal',{
@@ -3237,7 +3305,7 @@ ecBlast(b,x,y,R,dmg){this.ecAddF({k:'blast',x,y,l:.7,l0:.7,R});this.sweep(b,x,y,
   const n=d||1,kk=this.kf(q);q.vx+=dx/n*360*kk;q.vy+=dy/n*360*kk;this.pop(q.x,q.y-q.r-6,Math.round(r)+'!','#9ff3ff');this.spark(q.x,q.y,ECC,14)}},
 ecUlt(b){this.ecInit(b);const T0=b.ecT-ECWIN,G=this.ecAt(b,T0);if(!G.ok)return;
  const ox=b.x,oy=b.y,lost=this.ecLost(b,T0),heal=Math.round(lost*.5),gx=G.x,gy=G.y,gvx=G.vx,gvy=G.vy;
- this.clrSt(b);b.mq=0;b.mqs=null;b.mgp=null;b.vkp=null;b.vk=null;
+ this.clrSt(b);b.mq=0;b.mqs=null;Motion.clear(b);b.vk=null;
  b.x=gx;b.y=gy;b.vx=gvx*.5;b.vy=gvy*.5;this.wall(b);
  if(heal>0){b.hp=Math.min(b.max,b.hp+heal);this.pop(b.x,b.y-b.r-30,'+'+heal,'#7dff8a')}
  this.pop(b.x,b.y-b.r-46,'↶ TUA NGƯỢC','#9ff3ff');
@@ -3340,7 +3408,7 @@ jgTick(b,dt){this.jgInit(b);const sp=Math.hypot(b.vx,b.vy),ult=b.ut>0,f=b.jm/100
  b.jsb=Math.max(ult?b.jsb:0,b.jsb-.05*dt);
  b.mv=b.jmv*(1+.4*f+b.jsb+(ult?.25:0)+(b.jd>0?1:0));b.acc=b.jac*(1+.3*f+(ult?.2:0));
  if(sp>60)for(const k of['vx','vy'])b[k]*=Math.exp(.45*f*dt);/* khó dừng: bù ma sát theo Đà */
- if(this.jgImm(b)){b.mgp=null;b.vkp=null;b.vk=null;for(const id in b.st)if(this.jgBlock(b,id))delete b.st[id];this.jgCrush(b)}
+ if(this.jgImm(b)){Motion.clear(b);b.vk=null;for(const id in b.st)if(this.jgBlock(b,id))delete b.st[id];this.jgCrush(b,dt)}
  if(b.jbp>0){const t=cl(b.jbp*1.12,0,520),s=Math.hypot(b.vx,b.vy);if(ult&&s>1&&s<t){b.vx*=t/s;b.vy*=t/s}if(ult){b.jsb=Math.min(.3,b.jsb+.03);this.jgShock(b)}b.jbp=0}
  if(b.jd>0)this.jgDash(b,dt)},
 /* gọi từ physics bump khi chạm tường/cột: ghi lại tốc độ trước va chạm */
@@ -3349,7 +3417,7 @@ jgShock(b){const x=b.jbx,y=b.jby;this.jgAddF({k:'pulse',x,y,R:78,l:.4,l0:.4});th
  for(const q of this.bl){if(q.dead||q.team===b.team)continue;const dx=q.x-x,dy=q.y-y,d=Math.hypot(dx,dy);if(d>80+q.r)continue;
   const r=this.hurt(q,5,b);if(r!==false){const n=d||1,kk=this.kf(q);q.vx+=dx/n*280*kk;q.vy+=dy/n*280*kk}}},
 /* càn quét vật triệu hồi/bẫy của đối thủ khi có Đà ≥65% hoặc đang ult */
-jgCrush(b){if(b.jcr>0){b.jcr-=.016;return}
+jgCrush(b,dt){if(b.jcr>0){b.jcr-=dt;return}
  for(const d of Summons.ALL){const A=this[d.arr];if(!A||d.nocrush)continue;
   for(const e of A){if(!d.live(e)||e.own.team===b.team)continue;
    for(const q of d.pts(e)){if(Math.hypot(q.x-b.x,q.y-b.y)>b.r+16)continue;
@@ -3358,16 +3426,19 @@ jgCrush(b){if(b.jcr>0){b.jcr-=.016;return}
     this.jgAddF({k:'pulse',x:q.x,y:q.y,R:34,l:.3,l0:.3});this.spark(q.x,q.y,JGC,8);this.pop(q.x,q.y-14,'CÁN NÁT','#ffb061');SFX.play('hit',.7);return}}}},
 
 /* ---------- Húc Ủi Phá Trận: kẹp và ủi lùi đối thủ theo mũi ---------- */
-jgDash(b,dt){b.jd-=dt;const ux=b.jdx,uy=b.jdy,full=b.jm>=JGFULL;b.vx=ux*JGDS;b.vy=uy*JGDS;
+jgDash(b,dt){/* vận tốc lao do Motion.dash (keep:true — va chạm bóng/vật cản không huỷ) điều khiển; chết/choáng hoặc bị ngắt ngoài thì kết thúc lao */
+ if(b.dead||Status.isLocked(b)){Motion.cancel(b,'dash');b.jd=0;b.jc=null;return}
+ if(Motion.is(b,'dash'))b.jd-=dt;else b.jd=0;
+ const ux=b.jdx,uy=b.jdy,full=b.jm>=JGFULL;
  if(!b.jc){for(const q of this.bl){if(q===b||q.dead||q.team===b.team||q.air||q.gh>0||q.sh>0)continue;
    const dx=q.x-b.x,dy=q.y-b.y,d=Math.hypot(dx,dy)||1;if(d>b.r+q.r+10||(dx*ux+dy*uy)/d<.3)continue;
    const am0=this.am;this.am=b.dm>0?2:1;const r=this.hurt(q,full?17:12,b);this.am=am0;
    if(r!==false){b.jc=q;this.pop(q.x,q.y-q.r-6,Math.round(r)+'!','#ffb061');this.spark(q.x,q.y,JGC,10);SFX.play('hit',1.1)}break}}
  else{const q=b.jc;if(q.dead||q.air||q.gh>0||q.sh>0){b.jc=null}
-  else{q.x=b.x+ux*(b.r+q.r+1);q.y=b.y+uy*(b.r+q.r+1);q.vx=b.vx;q.vy=b.vy;
+  else{q.x=b.x+ux*(b.r+q.r+1);q.y=b.y+uy*(b.r+q.r+1);q.vx=ux*JGDS;q.vy=uy*JGDS;
    if(Math.random()<dt*30)this.spark(b.x+ux*b.r,b.y+uy*b.r,JGC,2);
    const k=this.jgImpact(b,q);if(k){this.jgQuake(b,q.x,q.y,full,q);b.jd=0}}}
- if(b.jd<=0){b.jc=null;b.vx*=.55;b.vy*=.55}},
+ if(b.jd<=0){b.jc=null;if(Motion.is(b,'dash')){Motion.cancel(b,'dash');b.vx*=.55;b.vy*=.55}}},
 /* trả true nếu đối thủ q đang bị ủi vào tường / cột / đối thủ khác */
 jgImpact(b,q){const m=2;
  if(this.ar.c){if(Math.hypot(q.x-CX,q.y-CY)+q.r>S/2-m)return 1}
@@ -3387,7 +3458,7 @@ jgQuake(b,x,y,full,carried){const R=full?170:115,dmg=full?36:22,am0=this.am;this
  const cm=this.cameras.main;cm.shake(full?380:260,full?.02:.013);cm.flash(100,255,190,110);this.fz=.09;SFX.play('hit',1.5)},
 /* chủ động */
 jgCast(b,dir){this.jgInit(b);if(b.jd>0)return 'stop';let ux=dir.x,uy=dir.y,n=Math.hypot(ux,uy);if(n<.01){ux=b.dx;uy=b.dy;n=Math.hypot(ux,uy)||1}
- b.jdx=ux/n;b.jdy=uy/n;b.dx=b.jdx;b.dy=b.jdy;b.jga=1.2;b.jd=JGDASH;b.jc=null;
+ b.jdx=ux/n;b.jdy=uy/n;b.dx=b.jdx;b.dy=b.jdy;b.jga=1.2;b.jd=JGDASH;b.jc=null;Motion.dash(this,b,b.jdx,b.jdy,JGDASH,{v:JGDS,ve:JGDS*.55,col:JGC,keep:true});
  this.ring(b.x,b.y,b.r*2.8,JGC2);this.spark(b.x,b.y,JGC,14);SFX.play('slam',.9)},
 /* ---------- Ult ---------- */
 jgUlt(b){this.jgInit(b);b.ut=3.5;b.r=b.jr0*1.12;b.jbp=0;for(const id in b.st)if(this.jgBlock(b,id))delete b.st[id];
@@ -3506,7 +3577,7 @@ lcDashSweep(b){const ux=b.ldx,uy=b.ldy,x0=b.lpx,y0=b.lpy,ex=b.x-x0,ey=b.y-y0,L2=
   b.ldh.push(q);b.lps.push(q);this.lcHit(b,q,14+6*cl(b.ldd/(LCD*LCDT),0,1))}},
 lcHit(b,q,d){const r=this.hurt(q,d,b);
  if(r===false){this.pop(q.x,q.y-q.r-6,'Né!','#c9a6ff');return}
- const ux=b.ldx,uy=b.ldy,kk=this.kf(q),v=520*kk;q.vkp={t:.3,t0:.3,ux,uy,v};q.vx=ux*v;q.vy=uy*v;
+ const ux=b.ldx,uy=b.ldy,kk=this.kf(q),v=520*kk;Motion.dir(this,q,ux,uy,v,.3,{src:b,set:{lk:{t:LCNL},lmk:1}});
  q.lk={src:b,t:LCNL};q.lmk=1;
  this.lcAddF({k:'burst',x:q.x,y:q.y,R:q.r*3,a:Math.atan2(uy,ux),l:.42,l0:.42});
  this.pop(q.x,q.y-q.r-6,Math.round(r)+'!','#8fd6ff');this.spark(q.x,q.y,LCC,12);this.ring(q.x,q.y,q.r*2.4,LCC2);this.cameras.main.shake(110,.006);SFX.play('hit',1)},
@@ -3519,7 +3590,7 @@ lcUltSweep(b){const ux=b.ldx,uy=b.ldy,px=-uy,py=ux,x0=b.lpx,y0=b.lpy,ex=b.x-x0,e
   b.ldh.push(q);b.lps.push(q);
   const r=this.lcPierce(q,32,b);
   if(r===false){this.pop(q.x,q.y-q.r-6,'Né!','#c9a6ff');continue}
-  b.lcr.push({q,lat:cl((q.x-b.x)*px+(q.y-b.y)*py,-mn,mn)});q.vkp=null;q.mgp=null;
+  b.lcr.push({q,lat:cl((q.x-b.x)*px+(q.y-b.y)*py,-mn,mn)});Motion.clear(q);
   this.lcAddF({k:'burst',x:q.x,y:q.y,R:q.r*3.4,a:Math.atan2(uy,ux),l:.45,l0:.45});this.pop(q.x,q.y-q.r-6,Math.round(r)+'!','#8fd6ff');this.spark(q.x,q.y,LCC,14);this.ring(q.x,q.y,q.r*2.6,LCC2);SFX.play('hit',1.2)}
  let pin=false;
  for(const c of b.lcr){const q=c.q;if(q.dead)continue;const mn=b.r+q.r+1,al=Math.sqrt(Math.max(0,mn*mn-c.lat*c.lat));
@@ -3690,7 +3761,7 @@ Skills.def('lancer',{
   onWallBump:function(b,v){this.lcBump(b,v)},
   moveLate:function(b,o,dt){if(b.ldp>0||b.lch>0)this.lcMove(b,dt)}/* vận tốc lướt/tụ lực */
 });
-Kits.addPair('skip',10,'lcSkip');/* lướt xuyên qua bóng địch */
+Kits.addPair('skip',10,'lcSkip');Kits.addBump(20,function(b,v){if(b.lk)this.lcPin(b)});/* lướt xuyên qua bóng địch */
 </script>
 <script data-module="kits/celestial">
 /* ▸ MODULE kits/celestial — Kit Celestial: Song Tinh Hộ Vệ + Dấu Ánh Sao (bị động), Điểm Tinh Tú + Tia Chòm Sao (chủ động), Mưa Thiên Thạch + sập chòm sao (ult) */
@@ -3705,7 +3776,7 @@ Combat.kit('celest',{block:(sc,t,d,src)=>sc.clBlock(t,d,src)});/* Ngôi Sao đ�
 Kits.define('celest',{kinds:['celest'],state:()=>({clp:[],clm:[],clb:[],clf:[]}),methods:(()=>{'use strict';
 const rn=()=>RNG.next();
 return{
-clInit(b){if(b.cls!==undefined)return;b.cls=[{up:1,cd:0,fl:0},{up:1,cd:0,fl:0}];b.cla=Math.random()*6.28;b.clu=null;b.cst=CLSK;b.cct=0;b.cfl=0},
+clInit(b){if(b.cls!==undefined)return;b.cls=[{up:1,cd:0,fl:0},{up:1,cd:0,fl:0}];b.cla=RNG.next()*6.28;b.clu=null;b.cst=CLSK;b.cct=0;b.cfl=0},
 clAdd(o){const cap=this.pcap&&this.pcap<150?70:140;if(this.clf.length>=cap)return;if(this.m22&&!this.training&&o.k==='tw')return;this.clf.push(o)},
 clSpk(x,y,c,n,spd,l){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=(spd||120)*(.4+Math.random()*.8),L=(l||.6)*(.7+Math.random()*.6);this.clAdd({k:'tw',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:L,l0:L,c,z:2.6+Math.random()*2.4,ph:Math.random()*6})}},
 clRing(x,y,r,c,w,l){this.clAdd({k:'rg',x,y,r,c,w:w||3,l:l||.5,l0:l||.5})},
@@ -4229,6 +4300,7 @@ Kits.addFx('world',62,'fcFx');
 /* ▸ MODULE scene/core — Khai báo scene G (rỗng) + Scene.mixin để các module scene/* gắn method vào */
 class G extends Phaser.Scene{}
 /* Scene.mixin(tên,{methods}) gắn method vào G.prototype (giống Kits.install). Tên method trùng giữa các module sẽ có cảnh báo trong console. */
+/* @LOCK:NO-BRANCH mọi method scene/* gắn qua Scene.mixin; không vá method của module khác, không nhét logic cơ chế vào module scene không liên quan */
 const Scene=(()=>{const owner={};const mixin=(name,methods)=>{for(const k of Object.keys(methods)){if(owner[k])console.warn('[Scene] "'+k+'" của module "'+name+'" ghi đè module "'+owner[k]+'"');owner[k]=name;G.prototype[k]=methods[k]}};return{mixin,owner}})();
 </script>
 <script data-module="scene/ui">
@@ -4344,6 +4416,7 @@ World.draw(this,g,-1);
 </script>
 <script data-module="scene/draw">
 /* ▸ MODULE scene/draw — Vẽ bóng, kiếm, trang trí, pin */
+/* @LOCK:NO-BRANCH module dùng chung: chỉ GỌI hook (Skills.call / Combat.kit / Status.DEFS). CẤM if/switch theo b.k hoặc tên skill/status cụ thể; logic đặc thù đặt ở kits/* hoặc module mới */
 Scene.mixin('draw',(()=>{'use strict';return{
 /* ---------- Vẽ bóng bowling & pin ---------- */
 bowl(g,k,x,y,r,o={}){
@@ -4356,7 +4429,7 @@ bowl(g,k,x,y,r,o={}){
  this.deco(g,k,x,y,r,al,rot);const cs=Math.cos(ph);
  g.lineStyle(r*.07,0x0b0614,.55*al).strokeCircle(x,y,r*.97);g.lineStyle(r*.1,d.c2,.22*al).beginPath().arc(x,y,r*.84,.35,1.2).strokePath();
  g.fillStyle(0xffffff,.5*al).fillEllipse(x-r*.36,y-r*.42,r*.55,r*.32).fillStyle(0xffffff,.9*al).fillCircle(x-r*.5,y-r*.52,r*.07);
- if(k==='rap'||k==='lav')this.sword(g,x,y,r,dx,dy,al,o.th||0);
+ if(k==='rapier'||k==='lav')this.sword(g,x,y,r,dx,dy,al,o.th||0);
 },
 sword(g,x,y,r,dx,dy,al,th){
  const px=-dy,py=dx,hx=x+dx*r*.7+px*r*.62,hy=y+dy*r*.7+py*r*.62,L=r*(2.15+th*1.2),P=t=>[hx+dx*t,hy+dy*t];
@@ -4378,7 +4451,7 @@ deco(g,k,x,y,r,al,a){const c2=T[k].c2,cx=Math.cos(a),sx=Math.sin(a),P=(u,v)=>[x+
   case'dien':Y([[.15,-.8],[-.35,.08],[.02,.08],[-.15,.8],[.38,-.14],[.06,-.14]],0xfff3a0,.95);break;
   case'doc':D(-.38,-.28,.22,0x1d6b2c,.6);D(.36,.12,.16,0x1d6b2c,.6);D(-.1,.46,.12,0x1d6b2c,.6);D(.42,-.42,.09,0xd8ffb8,.7);D(-.4,-.34,.07,0xd8ffb8,.6);break;
   case'lua':Y([[0,-.8],[.42,-.1],[.26,.5],[0,.72],[-.26,.5],[-.42,-.1]],0xff9a3c,.92);Y([[0,-.8],[.42,-.1],[.26,.5],[0,.72],[-.26,.5],[-.42,-.1]],0xffe27a,.95,.52);break;
-  case'rapier':L(-.6,.6,.4,-.5,.11,0x2a0a14,.9);L(-.6,.6,.4,-.5,.04,c2,.5);Y([[.3,-.6],[.98,-.42],[.8,.02],[.58,-.28],[.34,-.3]],0xffd0da,.95);D(0,0,.15,0xff2040,.9);g.lineStyle(r*.06,c2,.5*al).strokeCircle(x,y,r*.8);break;
+  case'reaper':L(-.6,.6,.4,-.5,.11,0x2a0a14,.9);L(-.6,.6,.4,-.5,.04,c2,.5);Y([[.3,-.6],[.98,-.42],[.8,.02],[.58,-.28],[.34,-.3]],0xffd0da,.95);D(0,0,.15,0xff2040,.9);g.lineStyle(r*.06,c2,.5*al).strokeCircle(x,y,r*.8);break;
   case'magic':D(0,0,.72,0x120a22,.9);D(0,0,.64,0x2a1650,1);D(0,0,.4,0x3f2380,1);g.lineStyle(r*.11,0xffd45a,.95*al).strokeCircle(x,y,r*.42);D(-.1,-.1,.14,0xffffff,.18);L(.14,-.56,.4,-.3,.2,0xffffff,.97);D(.27,-.43,.055,0xe8284a,.95);Y([[-.3,.12],[-.23,.27],[-.08,.34],[-.23,.41],[-.3,.56],[-.37,.41],[-.52,.34],[-.37,.27]],0xfff3a0,.95);break;
    case'jugg':D(0,0,.78,0x1d212b,.9);for(let i=0;i<8;i++){const q=i*PI/4;D(Math.cos(q)*.56,Math.sin(q)*.56,.085,0xcfd6e6,.9)}L(-.4,0,.4,0,.1,c2,.55);L(0,-.4,0,.4,.1,c2,.55);D(0,0,.2,0x8d96a8,.95);D(0,0,.09,0x15181f,.95);g.lineStyle(r*.08,0x8d96a8,.6*al).strokeCircle(x,y,r*.7);break;
    case'celest':this.clFace(g,x,y,r,al,a);break;
@@ -4389,7 +4462,7 @@ deco(g,k,x,y,r,al,a){const c2=T[k].c2,cx=Math.cos(a),sx=Math.sin(a),P=(u,v)=>[x+
   case'vector':L(-.62,.52,.5,-.4,.13,c2,.92);Y([[.78,-.66],[.14,-.52],[.66,-.02]],c2,.95);D(-.62,.52,.11,0x4b566b,.9);g.lineStyle(r*.06,c2,.4*al).strokeCircle(x,y,r*.8);break;
   case'lancer':g.lineStyle(r*.07,c2,.5*al).strokeCircle(x,y,r*.7);L(0,-.95,0,-.52,.09,c2,.75);L(0,.95,0,.52,.09,c2,.75);L(-.95,0,-.52,0,.09,c2,.75);L(.95,0,.52,0,.09,c2,.75);Y([[0,-.5],[.38,-.08],[.2,-.08],[0,-.3],[-.2,-.08],[-.38,-.08]],0xffffff,.95);Y([[0,-.12],[.38,.3],[.2,.3],[0,.08],[-.2,.08+.22],[-.38,.3]],c2,.9);D(0,.52,.07,0xffffff,.9);break;
   case'devourer':D(0,0,.55,0x1a0b2e,.85);D(0,0,.32,c2,.9);D(0,0,.14,0x1a0b2e,1);L(-.7,-.5,-.35,-.3,.07,c2,.7);L(.7,-.5,.35,-.3,.07,c2,.7);break;
-  case'rap':L(-.55,.5,.55,-.5,.1,c2,.55);D(-.55,.5,.12,0xffffff,.8);g.lineStyle(r*.06,c2,.45*al).strokeCircle(x,y,r*.8);break;
+  case'rapier':L(-.55,.5,.55,-.5,.1,c2,.55);D(-.55,.5,.12,0xffffff,.8);g.lineStyle(r*.06,c2,.45*al).strokeCircle(x,y,r*.8);break;
   case'lav':L(-.55,.55,.4,-.4,.07,0x3c8a4a,.8);for(let i=0;i<5;i++){const t=.3+i*.15,u=-.55+.95*t,v=.55-.95*t;D(u-.11,v-.09,.1,0xd9b8ff,.95);D(u+.11,v+.09,.1,0xd9b8ff,.95)}break;
   case'portal':{const t=this.tt||0;
     g.fillStyle(0x0b0618,.55*al).fillCircle(x,y,r*.5).fillStyle(0x7ab8ff,.18*al).fillCircle(x,y,r*.3);
@@ -4544,6 +4617,7 @@ trainUI(){const ws=[64,130,62,62],gp=6,tw=ws.reduce((a,v)=>a+v+gp,-gp);let cx=Ma
 start(){this.m22=false;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.newRound()},
 start2(){this.m22=true;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.newRound()},
 newRound(){
+ if(this.lan){this.lan.hits=[];this.lan.rhit=null;this.lan.hold=0}this.lanHitT=0;
  this.setMode(false);this.kill(this.sui);this.sui=[];this.psy=0;this.round++;let seed=0;
  if(this.lanGs()&&this.lan.am){this.ar=this.lan.am.ar;this.mod=this.lan.am.mod;seed=this.lan.am.seed}
  else{seed=(Math.random()*0xffffffff)>>>0;RNG.free();this.ar=rnd(ARS);this.mod=rnd(MODS)}
@@ -4650,7 +4724,7 @@ showPick(lock){
  if(!lock)this.btn(W/2,372,210,40,'Chốt bóng',()=>this.lockPick(),PINK,!!this.sel);
 },
 pkScroll(v){const k=this.pk;if(!k||!k.c.active)return;k.sy=cl(v,0,k.max);this.psy=k.sy;k.c.y=k.VT-k.sy;const h=k.VB-k.VT;k.bar.clear();if(k.max>0){const bh=Math.max(24,h*h/k.ch);k.bar.fillStyle(0xffffff,.3).fillRoundedRect(W-8,k.VT+(h-bh)*k.sy/k.max,4,bh,2)}},
-pkTap(x,ly){const k=this.pk;for(const h of k.hit)if(x>=h.x&&x<=h.x+h.w&&ly>=h.y&&ly<=h.y+h.h){if(x>h.x+h.w-30&&ly<h.y+30){SFX.play('click');this.info(h.k,'pick')}else if(!this.pkLock){SFX.play('click');this.sel=h.k;this.showPick()}return}},
+pkTap(x,ly){if(this.pkLock)return;const k=this.pk;for(const h of k.hit)if(x>=h.x&&x<=h.x+h.w&&ly>=h.y&&ly<=h.y+h.h){if(x>h.x+h.w-30&&ly<h.y+30){SFX.play('click');this.info(h.k,'pick')}else if(!this.pkLock){SFX.play('click');this.sel=h.k;this.showPick()}return}},
 lockPick(){
  if(this.training)return this.beginTrain();
  if(this.m22){this.bk=this.pickBot(false);this.bk2=this.pickBot(false);this.ak=this.pickBot(false);return this.begin()}
@@ -4741,13 +4815,16 @@ lanSend(m,fast){const L=this.lan,c=L&&L.conn;if(!L)return;
 /* đồng bộ: cả hai máy cùng mô phỏng bằng seed PRNG chung; mỗi bên gửi input/chiêu, host gửi snapshot sửa sai */
 lanInstall(){const L=this.lan,P=Object.getPrototypeOf(this);L.t0=L.ts=0;this.lanD=0;
  for(const n of['cast','ult']){const f=P[n];this[n]=(...a)=>{this.lanD++;let res;try{res=f.apply(this,a)}finally{this.lanD--}
-  if(res&&this.lanD===0&&a[0]===this.pb&&this.ph==='fight')this.lanSend({t:'in',[n]:n==='cast'?{dir:a[1],pt:a[2]}:1});
+  if(res&&this.lanD===0&&a[0]===this.pb&&this.ph==='fight'){const b0=a[0],m={t:'in'};
+   if(n==='cast'){let pt=a[2];const p2=Skills.call(this,b0.k,'lanPt',b0,pt);if(p2!==undefined)pt=p2;m.cast={dir:a[1],pt}}
+   else{m.ult=1;const x=Skills.call(this,b0.k,'lanUlt',b0);if(x)Object.assign(m,x)}
+   this.lanSend(m)}
   return res}}},
 lanGoFight(){const L=this.lan;if(!this.lanGs())return;
  if(this.ph==='mod')this.begin0();
  if(this.ph!=='cd')return;
  if(L)L.goFight=false;
- this.cd=0;this.cdWait=0;this.ph='fight';SFX.play('go');
+ this.cd=0;this.cdWait=0;this.ph='fight';for(const b of this.bl)b.sp=1;for(const p of (this.pins||[]))p.sp=1;SFX.play('go');
  this.cdText.setText('GO!').setScale(.4).setAlpha(1);
  this.tweens.add({targets:this.cdText,scale:1.3,alpha:0,duration:600,ease:'Cubic.Out'})},
 lanOpp(m){const L=this.lan,o=this.en;if(!L||!o||this.ph!=='fight'||o.dead||!Array.isArray(m.p)||m.p.length<4||!m.p.every(Number.isFinite))return;if(m.r!==undefined&&m.r!==this.round)return;L.op={x:m.p[0],y:m.p[1],vx:m.p[2],vy:m.p[3],t:performance.now()}},
@@ -4769,9 +4846,21 @@ lanHit(m){const L=this.lan;if(!L||!m||this.ph!=='fight'||!Number.isFinite(m.id)|
  if(rec){rec.done=1;this.lanSettle(rec,mm);this.lanSend({t:'hit',re:1,id:m.id,r:r0,me:rec.me,op:rec.op,nl:rec.nl});return}
  const rh=L.rhit={t,m:mm,used:0};
  setTimeout(()=>{if(this.lan===L&&!rh.used&&this.round===r0&&this.ph==='fight'){rh.used=1;this.lanApply(mm.op,mm.me,mm.nl)}},450)},
+/* Đẩy/hút do chiêu (Motion.dir): BÊN ĐÁNH quyết định trúng. Nạn nhân là bóng đối phương (this.en): áp dụng cục bộ để thấy ngay + gửi gói 'mo' (kênh tin cậy) + khoá lanOpp ~250ms
+   để toạ độ cũ của nạn nhân không kéo ngược. Nạn nhân là bóng của mình (this.pb): bỏ qua lần xét trúng cục bộ, chờ gói 'mo' từ đối phương (tránh nhân đôi lực). */
+lanMo(b,k,p,o){const L=this.lan;if(!L||!L.sync||this.lanMoIn||this.ph!=='fight'||!o||!o.src||o.src===b||o.src.team===b.team)return false;
+ if(b===this.pb&&o.src===this.en)return true;
+ if(b!==this.en||o.src!==this.pb)return false;
+ const f=v=>+(+v).toFixed(3);L.hold=performance.now()+250;
+ const m={t:'mo',k,r:this.round,v:+(+p.v).toFixed(1),tt:f(p.t),set:o.set||null};if(k==='dir'){m.ux=f(p.ux);m.uy=f(p.uy)}this.lanSend(m);return false},
+lanMoRecv(m){const L=this.lan,b=this.pb,s=this.en;if(!L||!L.sync||!m||this.ph!=='fight'||!b||!s||b.dead||s.dead||(m.k!=='dir'&&m.k!=='pull'&&m.k!=='push'))return;if(m.r!==undefined&&m.r!==this.round)return;
+ const F=Number.isFinite;if(![m.v,m.tt].every(F))return;let ux=0,uy=0,n=1;if(m.k==='dir'){if(![m.ux,m.uy].every(F))return;ux=m.ux;uy=m.uy;n=Math.hypot(ux,uy);if(n<.01)return}
+ const v=Math.max(0,Math.min(1500,m.v)),t=Math.max(.05,Math.min(1,m.tt));
+ this.lanMoIn=1;try{if(m.k==='dir')Motion.dir(this,b,ux/n,uy/n,v,t);else Motion[m.k](this,b,s,v,t);const st=m.set;
+  if(st&&typeof st==='object'){if(st.dv){if(s.vmk&&s.vmk!==b)s.vmk.dv=null;b.dv={own:s,t:VDV};s.vmk=b;s.acd=0}for(const key of['vk','lk']){const q=st[key];if(q&&typeof q==='object'&&F(q.t)){const x={src:s,t:Math.max(0,Math.min(5,q.t))};if(F(q.L))x.L=Math.max(0,Math.min(600,q.L));b[key]=x}}if(st.lmk)b.lmk=1}}finally{this.lanMoIn=0}},
 lanTick(){const L=this.lan,t=performance.now();
  if(L&&this.ph!=='fight')L.op=null;
- if(L&&L.op&&this.en&&!this.en.dead){const o=this.en,p=L.op,age=Math.min(.12,(t-p.t)/1000),dt=Math.min(.05,(t-(L.ct||t))/1000),tx=p.x+p.vx*age,ty=p.y+p.vy*age,dx=tx-o.x,dy=ty-o.y;
+ if(L&&L.op&&this.en&&!this.en.dead&&!(L.hold>t)){const o=this.en,p=L.op,age=Math.min(.12,(t-p.t)/1000),dt=Math.min(.05,(t-(L.ct||t))/1000),tx=p.x+p.vx*age,ty=p.y+p.vy*age,dx=tx-o.x,dy=ty-o.y;
   if(Math.hypot(dx,dy)>160){o.x=tx;o.y=ty;o.vx=p.vx;o.vy=p.vy}else{const k=1-Math.exp(-dt*16);o.x+=dx*k;o.y+=dy*k;o.vx+=(p.vx-o.vx)*k;o.vy+=(p.vy-o.vy)*k}}
  if(L)L.ct=t;
  if(L&&L.pend&&(this.ph==='fight'||this.ph==='cd')){const m=L.pend;L.pend=null;this.lanApplyEnd(m)}
@@ -4801,6 +4890,7 @@ lanGuestData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=pe
  case'fight':if(!this.lanGs())break;if(m.r!==undefined&&m.r!==this.round)break;
   L.goFight=true;if(this.ph==='mod'||this.ph==='cd')this.lanGoFight();break;
  case'hit':this.lanHit(m);break;
+ case'mo':this.lanMoRecv(m);break;
  case'in':if(!okQ(L,m))break;if(this.en&&this.en.ctl&&this.en.ctl.push)this.en.ctl.push(m,this);this.lanOpp(m);break;
  case's':if(!okQ(L,m))break;if(m.r!==undefined&&m.r!==this.round)break;
   if(!Array.isArray(m.b)||m.b.length!==2)break;
@@ -4811,7 +4901,7 @@ lanGuestData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=pe
    if(performance.now()-(this.lanHitT||0)>800)b.hp=Math.max(0,q[4]);b.rg=q[5];b.nit=q[6];
    if(!b.rv&&q[8]){b.rv=1;this.clrSt(b);this.pop(b.x,b.y-b.r-30,'ĐẶC QUYỀN TỬ THẦN!','#ff3355');this.ring(b.x,b.y,RSR*1.2,0xff3355);this.spark(b.x,b.y,0xff3355,20)}else if(q[8])b.rv=1;
    if(!b.dead&&q[7]){b.dead=1;b.hp=0;Status.clear(b);Graves.add(this,b);this.spark(b.x,b.y,T[b.k].c,24);this.pop(b.x,b.y-b.r-10,'K.O.','#ff6a6a')}
-   if(Math.abs(q[9]-b.acd)>.15)b.acd=q[9];if(Math.abs(q[10]-b.ut)>.15)b.ut=q[10];
+   if(Math.abs(q[9]-b.acd)>.15)b.acd=q[9];if(Math.abs(q[10]-b.ut)>.15){if(b.ut>0&&q[10]<=0)this.endUlt(b);b.ut=q[10]}
    if(Math.abs(q[11]-b.sh)>.12)b.sh=q[11];if(Math.abs(q[12]-b.gh)>.12)b.gh=q[12];
    if(Math.abs(q[13]-b.dm)>.12)b.dm=q[13];if(Math.abs(q[14]-b.pw)>.12)b.pw=q[14];
    if(Math.abs(q[15]-b.ss)>.1)b.ss=q[15];b.tc=q[16]}
@@ -4846,9 +4936,50 @@ lanMenu(){this.lanClose();if(!window.Peer){this.toast('Không tải được Pee
   const go=()=>{let c=inp.value.replace(/\s+/g,'').toUpperCase();if(c.startsWith(PRE.toUpperCase()))c=c.slice(PRE.length);
    if(!/^[A-HJ-NP-Z2-9]{6}$/.test(c)){msg.textContent='Mã gồm 6 ký tự (chữ cái và số 2–9, không có I, O, 0, 1).';return}this.lanJoin(c)};
   btn(r,'Vào phòng',go);btn(o,'Huỷ',()=>this.lanClose(),CANCEL)})},
-lanPick(cb){const L=this.lan;this.lanUI(o=>{el('font-size:20px;font-weight:bold','Chọn bóng của bạn',o);
- const g=el('display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px',null,o);
- for(const k of KEYS)btn(g,T[k].n,()=>cb(k),';padding:8px 12px;font-size:14px;border:2px solid #'+((T[k].c&0xffffff)|0x1000000).toString(16).slice(1));btn(o,'Huỷ',()=>this.lanClose(),CANCEL);
+lanPick(cb){const L=this.lan;this.lanUI(o=>{
+ /* giao diện giống màn chọn bóng 1v1/2v2 (scene/pick): tab nhóm, lưới 4 cột cuộn được, ⓘ xem thông tin, 'Chốt bóng'. Chỉ là DOM; logic LAN vẫn nhận k qua cb(k) đúng một lần */
+ const hx=n=>'#'+(n&0xffffff).toString(16).padStart(6,'0'),SEL='#f2c76b';let sel=null,tab='all',done=0;
+ o.style.gap='8px';
+ el('font-size:20px;font-weight:bold','Chọn bóng của bạn',o);
+ const tabsEl=el('display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px',null,o);
+ const grid=el('display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;max-width:560px;max-height:44vh;overflow-y:auto;padding:3px;box-sizing:border-box;-webkit-overflow-scrolling:touch;overscroll-behavior:contain',null,o);
+ const st=el('font-size:14px;color:#e3e6ff;min-height:18px',null,o);
+ const row=el('display:flex;gap:10px;justify-content:center;flex-wrap:wrap',null,o);
+ const ok=btn(row,'Chốt bóng',()=>{if(sel&&!done){done=1;cb(sel)}},';background:#ea6a7e;padding:10px 26px');
+ btn(row,'Huỷ',()=>this.lanClose(),CANCEL);
+ const upd=()=>{st.textContent=sel?'Đã chọn: '+T[sel].n:'';ok.style.opacity=sel?'1':'.4';ok.style.pointerEvents=sel?'auto':'none'};
+ const info=k=>{const d=T[k],m=mass(k);
+  const pn=el('position:absolute;inset:0;z-index:2;background:#0a0f1bf7;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:14px;overflow:auto;box-sizing:border-box',null,o);
+  const cd=el('background:#172033;border-radius:20px;border:3px solid '+hx(d.c)+';padding:14px;max-width:520px;width:100%;box-sizing:border-box;text-align:left',null,pn);
+  el('font-size:24px;font-weight:bold;text-align:center;margin-bottom:6px',d.n,cd);
+  for(const x of[['Máu',d.hp/420],['Khối lượng',m/800],['Tăng tốc',560/Math.sqrt(m/300)*(d.ac||1)/580],['Sát thương',d.d/14]]){
+   const r=el('display:flex;align-items:center;gap:8px;font-size:12px;color:#c3cde4;margin:3px 0',null,cd);el('width:84px',x[0],r);
+   const bar=el('flex:1;height:10px;background:#0008;border-radius:5px;overflow:hidden',null,r);
+   el('height:100%;border-radius:5px;background:'+hx(d.c)+';width:'+Math.round(100*Math.max(.05,Math.min(1,x[1])))+'%',null,bar)}
+  const secs=[];if(d.p)secs.push(['BỊ ĐỘNG · '+d.p.n,'#8fd3e8',d.p.d]);if(d.p2)secs.push(['BỊ ĐỘNG · '+d.p2.n,'#8fd3e8',d.p2.d]);
+  if(d.a)secs.push(['CHỦ ĐỘNG · '+d.a.n+(d.a.cd>0?' (hồi '+d.a.cd+'s)':' (không hồi chiêu)'),'#f2a3ae',d.a.d]);
+  if(d.u)secs.push(['ULTIMATE · '+d.u.n+(d.u.need>0?' (nộ '+d.u.need+')':' (không cần nộ)'),'#f2c76b',d.u.d]);
+  for(const x of secs){el('font-size:14px;font-weight:bold;margin-top:10px;color:'+x[1],x[0],cd);el('font-size:13px;color:#e8ebff;line-height:1.35',x[2],cd)}
+  const br=el('display:flex;gap:10px;justify-content:center;flex-wrap:wrap',null,pn);
+  btn(br,'Chọn bóng này',()=>{sel=k;pn.remove();build();upd()},';background:#ea6a7e');btn(br,'Đóng',()=>pn.remove(),';background:#3b4a70')};
+ const build=()=>{const sy=grid.scrollTop;tabsEl.textContent='';grid.textContent='';
+  const tabs=[{id:'all',n:'Tất cả',c:0xffffff},...GROUPS],cur=tabs.find(q=>q.id===tab)||tabs[0];
+  for(const q of tabs){const on=q.id===cur.id;
+   btn(tabsEl,q.n,()=>{if(tab!==q.id){tab=q.id;grid.scrollTop=0;build()}},';padding:5px 10px;border-radius:10px;font-size:12px;'+(on?'background:'+hx(q.c)+';color:#080c16':'background:#2a1650;box-shadow:inset 0 0 0 2px '+hx(q.c)))}
+  const ks=cur.id==='all'?KEYS:KEYS.filter(k=>T[k].tg&&T[k].tg.includes(cur.id));
+  for(const k of ks){const d=T[k],tg=d.tg||[],tc=(cur.id==='all'?GROUPS.find(q=>q.id===tg[0])||cur:cur).c,on=sel===k;
+   const t=el('position:relative;background:#172033;border-radius:14px;padding:8px 4px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;box-sizing:border-box;border:'+(on?'3px solid '+SEL:'2px solid '+hx(d.c)),null,grid);
+   t.onclick=()=>{sel=k;build();upd()};
+   if(on)el('position:absolute;left:6px;top:4px;font-size:10px;color:#8fd3e8','BẠN',t);
+   const i=el('position:absolute;right:6px;top:2px;font-size:16px;padding:2px 4px','ⓘ',t);i.onclick=e=>{e.stopPropagation();info(k)};
+   const z=Math.round(Math.max(28,Math.min(46,d.r*2)));
+   el('margin-top:8px;border-radius:50%;width:'+z+'px;height:'+z+'px;background:radial-gradient(circle at 35% 30%,'+hx(d.c2||0xffffff)+','+hx(d.c)+' 62%,#0007);box-shadow:0 0 0 2px '+hx(d.c)+'66',null,t);
+   const ell='max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+   el(ell+'font-size:14px;font-weight:bold;margin-top:4px',d.n,t);
+   el(ell+'font-size:10px;color:#c3cde4','HP '+d.hp+' · '+Math.round(mass(k)/10)/10+' kg',t);
+   el(ell+'font-size:9px;color:'+hx(tc),tg.map(q=>q===cur.id?'['+q.toUpperCase()+']':q.toUpperCase()).join(' · '),t)}
+  grid.scrollTop=sy};
+ build();upd();
  L.ptm=setTimeout(()=>{if(this.lan===L&&this.lanO===o)this.lanDropped('Hết thời gian chọn bóng.')},90000)})},
 lanCode(L){this.lanUI(o=>{el('font-size:16px','Mã phòng',o);el('font-size:56px;letter-spacing:4px;font-weight:bold;color:#7df3ff',L.code,o);
  el('font-size:14px;color:#c9a6ff','Đưa mã này cho bạn bè rồi chờ họ vào…',o);btn(o,'Huỷ',()=>this.lanClose(),CANCEL)})},
@@ -4897,6 +5028,7 @@ lanHostData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=per
  case'away':L.away=!!m.v;break;
  case'bye':this.lanGuestLost(L,'Đối thủ đã thoát.');break;
  case'hit':this.lanHit(m);break;
+ case'mo':this.lanMoRecv(m);break;
  case'in':if(!okQ(L,m))return;if(this.en&&this.en.ctl&&this.en.ctl.push)this.en.ctl.push(m,this);this.lanOpp(m);break}},
 lanTryStart(){const L=this.lan;if(!L||!L.hk||!L.gk||L.started)return;L.started=true;this.lanGone();clearTimeout(L.ptm);
  L.pend=null;L.goFight=false;
@@ -4916,6 +5048,7 @@ lanJoin(code){const L=this.lan={role:'guest',sync:true,code,peer:null,conn:null}
 </script>
 <script data-module="scene/round">
 /* ▸ MODULE scene/round — Bắt đầu ván (vào thẳng đếm ngược), banner thông báo modifier lúc đếm ngược */
+/* @LOCK:NO-BRANCH module dùng chung: chỉ GỌI hook (Skills.call / Combat.kit / Status.DEFS). CẤM if/switch theo b.k hoặc tên skill/status cụ thể; logic đặc thù đặt ở kits/* hoặc module mới */
 Scene.mixin('round',(()=>{'use strict';return{
 begin(){this.begin0()},
 begin0(){
@@ -4979,6 +5112,7 @@ Kits.addStep('post',60,'puStep',1);
 </script>
 <script data-module="scene/input">
 /* ▸ MODULE scene/input — Điều khiển: joystick, ngắm, thả kỹ năng */
+/* @LOCK:NO-BRANCH module dùng chung: chỉ GỌI hook (Skills.call / Combat.kit / Status.DEFS). CẤM if/switch theo b.k hoặc tên skill/status cụ thể; logic đặc thù đặt ở kits/* hoặc module mới */
 Scene.mixin('input',(()=>{'use strict';return{
 pin_(){const k=this.keys;let x=this.jv.x+(k.D.isDown||k.RIGHT.isDown)-(k.A.isDown||k.LEFT.isDown),y=this.jv.y+(k.S.isDown||k.DOWN.isDown)-(k.W.isDown||k.UP.isDown);return Math.hypot(x,y)<.12?{x:0,y:0}:{x,y}},
 kbAimUpd(){const A=this.aim,b=this.pb;if(!A.on||!A.kb)return;
@@ -4993,6 +5127,7 @@ doCast(){if(this.paused||this.ph!=='fight')return;const pb=this.pb;if(pb&&Skills
 </script>
 <script data-module="scene/ai">
 /* ▸ MODULE scene/ai — AI bot */
+/* @LOCK:NO-BRANCH module dùng chung: chỉ GỌI hook (Skills.call / Combat.kit / Status.DEFS). CẤM if/switch theo b.k hoặc tên skill/status cụ thể; logic đặc thù đặt ở kits/* hoặc module mới */
 Scene.mixin('ai',(()=>{'use strict';return{
 /* ---------- AI ---------- */
 want(b,d){return !!Skills.call(this,b.k,'aiWant',b,d)}/* bot có muốn dùng kỹ năng không: hook aiWant của từng bóng (kits/*) */,
@@ -5034,6 +5169,7 @@ sweep(b,x,y,r){for(const p of this.pins)if(!p.st&&Math.hypot(p.x-x,p.y-y)<r)this
 </script>
 <script data-module="scene/skill-glue">
 /* ▸ MODULE scene/skill-glue — Cầu nối kỹ năng: sát thương, trạng thái, ult, cast */
+/* @LOCK:NO-BRANCH cầu nối chung, không rẽ nhánh theo mã bóng. @LOCK:REUSE sát thương/trạng thái/ult đi qua Combat, Status, Skills có sẵn, không viết đường song song */
 Scene.mixin('skill-glue',(()=>{'use strict';return{
 /* ---------- Kỹ năng ---------- */
 hurtAs(t,d,src,noRg){return Combat.ctx(this,{noRg:noRg?1:0,am:src&&src.dm>0?2:1},()=>this.hurt(t,d,src))},/* gây sát thương của ult/kỹ năng: tự đặt cờ noRg/am rồi tự khôi phục */
@@ -5044,7 +5180,7 @@ has(b,id){return Status.has(b,id)},
 foe(b){let best=null,bd=1e9;for(const q of this.bl){if(q===b||q.team===b.team||q.dead)continue;const d=Math.hypot(q.x-b.x,q.y-b.y);if(d<bd){bd=d;best=q}}return best||this.bl.find(q=>q!==b&&q.team!==b.team)||this.bl.find(q=>q!==b)||b},
 tmDead(t){return this.bl.filter(b=>b.team===t).every(b=>b.hp<=0)},
 clrSt(b){Status.clear(b)},
-accM(b){return Status.accMul(b)*this.hxSpd(b)},
+accM(b){return Status.accMul(b)},
 stepSt(b,dt){Status.step(this,b,dt)},
 drawSt(g,b,fy,r){Status.draw(this,g,b,fy,r)},
 doUlt(){if(this.paused)return;this.ult(this.pb)},
@@ -5075,10 +5211,11 @@ skill(b,o,dt){const H=Skills.get(b.k).tick;if(H)H.call(this,b,o,dt)},
 </script>
 <script data-module="scene/physics">
 /* ▸ MODULE scene/physics — Vật lý: tường, va chạm, slam, bước mô phỏng, kết thúc ván */
+/* @LOCK:NO-BRANCH module dùng chung: chỉ GỌI hook (Skills.call / Combat.kit / Status.DEFS). CẤM if/switch theo b.k hoặc tên skill/status cụ thể; logic đặc thù đặt ở kits/* hoặc module mới */
 Scene.mixin('physics',(()=>{'use strict';return{
 /* ---------- Vật lý ---------- */
 wall(b){
- const r=b.r,e=.65,bump=(nx,ny,v)=>{if(b.vk&&v>110)this.vkHit(b);if(b.lk&&v>110)this.lcPin(b);if(v>110)Skills.call(this,b.k,'onWallBump',b,v);b.vx-=(1+e)*v*nx;b.vy-=(1+e)*v*ny;if(v>110){b.sq=1;this.spark(b.x-nx*r,b.y-ny*r,0xffe3b0,4);if(v>200)this.cameras.main.shake(60,.002)}};
+ const r=b.r,e=.65,bump=(nx,ny,v)=>{if(v>110){Kits.bump(this,b,v);Skills.call(this,b.k,'onWallBump',b,v)}b.vx-=(1+e)*v*nx;b.vy-=(1+e)*v*ny;if(v>110){b.sq=1;this.spark(b.x-nx*r,b.y-ny*r,0xffe3b0,4);if(v>200)this.cameras.main.shake(60,.002)}};
  if(this.ar.c){const dx=b.x-CX,dy=b.y-CY,d=Math.hypot(dx,dy),m=S/2-r;if(d>m){const nx=dx/d,ny=dy/d,v=b.vx*nx+b.vy*ny;b.x=CX+nx*m;b.y=CY+ny*m;if(v>0)bump(nx,ny,v)}}
  else{if(b.x<AX+r){b.x=AX+r;if(b.vx<0)bump(-1,0,-b.vx)}
   if(b.x>AX+S-r){b.x=AX+S-r;if(b.vx>0)bump(1,0,b.vx)}
@@ -5086,6 +5223,7 @@ wall(b){
   if(b.y>AY+S-r){b.y=AY+S-r;if(b.vy>0)bump(0,1,b.vy)}}
  for(const o of this.obs()){const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy),mn=r+o.r;
   if(d<mn&&d>0){const nx=dx/d,ny=dy/d,v=-(b.vx*nx+b.vy*ny);b.x=o.x+nx*mn;b.y=o.y+ny*mn;if(v>0)bump(-nx,-ny,v)}}
+ World.collide(this,b,bump);/* vật cản động đăng ký ở World (khối Cubic, Băng bích...): cứng như tường map với mọi bóng */
 },
 hit(a,b,imp,va=0){Combat.hit(this,a,b,imp,va)},
 slam(a,b,imp,nx,ny){
@@ -5112,7 +5250,7 @@ coll(a,b,key=0){
  if(d>=mn||!d)return;
  const nx=dx/d,ny=dy/d,ov=mn-d,M=a.m+b.m;
  if(this.ph==='fight'&&a.team!==b.team&&Kits.pair(this,'hit',a,b,nx,ny,key))return;
- if(a.rd>0)a.rd=0;if(b.rd>0)b.rd=0;a.x-=nx*ov*b.m/M;a.y-=ny*ov*b.m/M;b.x+=nx*ov*a.m/M;b.y+=ny*ov*a.m/M;
+ Motion.bump(a);Motion.bump(b);a.x-=nx*ov*b.m/M;a.y-=ny*ov*b.m/M;b.x+=nx*ov*a.m/M;b.y+=ny*ov*a.m/M;
  const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny,ho=-rv/(Math.hypot(b.vx-a.vx,b.vy-a.vy)||1)>=.85;
  if(rv<0){const va=Math.max(0,a.vx*nx+a.vy*ny),vb=Math.max(0,-(b.vx*nx+b.vy*ny)),j=-1.85*rv/(1/a.m+1/b.m),imp=-rv;const ka=this.kf(a),kb=this.kf(b);a.vx-=j*nx/a.m*ka;a.vy-=j*ny/a.m*ka;b.vx+=j*nx/b.m*kb;b.vy+=j*ny/b.m*kb;a.sq=b.sq=1;
   const hm=this.hcm||(this.hcm={});if(this.ph==='fight'&&imp>70&&(hm[key]||0)<=0){hm[key]=.4;const cap=this.lanCapBegin(a,b);this.nlt=!ho;this.hit(a,b,imp,va);this.hit(b,a,imp,vb);this.nlt=false;if(imp>230)this.slam(a,b,imp,nx,ny);Kits.pair(this,'after',a,b,imp);this.lanCapEnd(cap,a,b)}
@@ -5141,17 +5279,14 @@ step(dt){
   else if(fight)b.nit=Math.min(100,b.nit+5*dt);
   this.stepSt(b,dt);
   const f=Math.exp(-.55*dt);b.vx*=f;b.vy*=f;if(b.dum){const f2=Math.exp(-2.5*dt);b.vx*=f2;b.vy*=f2}
-  let sp=Math.hypot(b.vx,b.vy);const MV=MAXV*b.mv,cap=MV*(b.bm=(b.bm||1)+((boost?1.45:1)-(b.bm||1))*Math.min(1,dt*(boost?8:2)))*Status.spdMul(b)*(b.gl>0?1.5:1)*this.hxCap(b);
+  let sp=Math.hypot(b.vx,b.vy);const MV=MAXV*b.mv,cap=MV*(b.bm=(b.bm||1)+((boost?1.45:1)-(b.bm||1))*Math.min(1,dt*(boost?8:2)))*Status.spdMul(b)*(b.gl>0?1.5:1)*(Skills.call(this,b.k,'capMul',b)||1);
   if(sp>cap){const s=Math.min(520/sp,Math.max(cap/sp,1-5*dt));b.vx*=s;b.vy*=s;sp*=s}
   if(b.ss>0){b.ss-=dt;b.vx=b.vy=0}
   if(this.ine(b)){b.vx=(b.uvx||0)*MAXV*b.mv;b.vy=(b.uvy||0)*MAXV*b.mv;b.pz=(b.pz||0)-dt;if(b.pz<=0){b.pz+=.2;this.pulse(b,o)}}
-  if(b.mgp){const q=b.mgp,m=q.o;q.t-=dt;if(q.t<=0||m.dead)b.mgp=null;else{const dx=m.x-b.x,dy=m.y-b.y,n=Math.hypot(dx,dy)||1,e=q.t/q.t0;
-   if(q.pull){if(n<m.r+b.r+10){b.vx*=.2;b.vy*=.2;b.mgp=null}else{b.vx=dx/n*q.v;b.vy=dy/n*q.v}}else{const f=.35+.65*e;b.vx=-dx/n*q.v*f;b.vy=-dy/n*q.v*f}
-   if(Math.random()<dt*60)this.pp({x:b.x,y:b.y,vx:0,vy:0,l:.25,l0:.25,s:3.5,c:q.pull?0x6fa8ff:0xff5a7a})}}
-  if(b.vkp){const q=b.vkp;q.t-=dt;if(q.t<=0||b.gh>0||b.sh>0)b.vkp=null;else{const f=.35+.65*q.t/q.t0;b.vx=q.ux*q.v*f;b.vy=q.uy*q.v*f;if(Math.random()<dt*60)this.pp({x:b.x,y:b.y,vx:0,vy:0,l:.25,l0:.25,s:3.5,c:0xffffff})}}
-  if(b.vk){b.vk.t-=dt;if(b.vk.t<=0||(!b.vkp&&Math.hypot(b.vx,b.vy)<90))b.vk=null}
+  Motion.step(this,b,dt,'force');/* đẩy/hút/đẩy ra (Vector, Magnet, Lancer...) — engine/motion */
+  if(b.vk){b.vk.t-=dt;if(b.vk.t<=0||(!Motion.is(b,'dir')&&Math.hypot(b.vx,b.vy)<90))b.vk=null}
   Skills.call(this,b.k,'move',b,o,dt);
-  if(b.rd>0){b.rd-=dt;b.vx=b.rdx*660;b.vy=b.rdy*660;b.dx=b.rdx;b.dy=b.rdy;if(b.rd<=0){b.vx=b.rdx*260;b.vy=b.rdy*260}if(Math.random()<dt*50)this.pp({x:b.x,y:b.y,vx:0,vy:0,l:.25,l0:.25,s:4,c:0xe8f0ff})}
+  Motion.step(this,b,dt,'dash');/* cú lướt (Rapier) */
   if(fight)Skills.call(this,b.k,'moveLate',b,o,dt);/* vận tốc lướt/tụ lực của Lancer */
   b.pv=Math.hypot(b.vx,b.vy);b.x+=b.vx*dt;b.y+=b.vy*dt;this.wall(b);
   if(sp>15){const q=Math.min(1,dt*10);b.dx+=(b.vx/sp-b.dx)*q;b.dy+=(b.vy/sp-b.dy)*q;const n=Math.hypot(b.dx,b.dy)||1;b.dx/=n;b.dy/=n}
@@ -5167,9 +5302,6 @@ step(dt){
   else{p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.av*dt;/*@LOCK:DAMP*/const dk=damp(.97,dt);p.vx*=dk;p.vy*=dk;p.l-=dt}}
  /*@LOCK:PRUNE*/prune(this.pins,p=>!p.st||p.l>0);
  this.pudStep(dt);
-  this.bhStep(dt,fight);
-  /*@LOCK:PRUNE*/prune(this.bh,h=>h.l>0);
- for(const w of this.mgw)w.l-=dt;/*@LOCK:PRUNE*/prune(this.mgw,w=>w.l>0);
  for(const r of this.rings)r.l-=dt;/*@LOCK:PRUNE*/prune(this.rings,r=>r.l>0);
  for(const r of this.bolts)r.l-=dt;/*@LOCK:PRUNE*/prune(this.bolts,r=>r.l>0);
  this.fbStep(dt,fight);
@@ -5203,6 +5335,7 @@ over(){
 </script>
 <script data-module="scene/lifecycle">
 /* ▸ MODULE scene/lifecycle — Vòng đời Phaser: create + update */
+/* @LOCK:NO-BRANCH module dùng chung: chỉ GỌI hook (Skills.call / Combat.kit / Status.DEFS). CẤM if/switch theo b.k hoặc tên skill/status cụ thể; logic đặc thù đặt ở kits/* hoặc module mới */
 Scene.mixin('lifecycle',(()=>{'use strict';return{
 create(){
  {const sc=this.scale,cv=this.game.canvas;sc.transformX=px=>{const b=cv.getBoundingClientRect();return (px-b.left)*(sc.baseSize.width/b.width)};sc.transformY=py=>{const b=cv.getBoundingClientRect();return (py-b.top)*(sc.baseSize.height/b.height)}}
@@ -5248,7 +5381,7 @@ create(){
  this.input.on('pointermove',p=>{const k=this.pk;if(!k||!k.drag||p.id!==k.id||!k.c.active)return;const y=p.y/R;k.moved=Math.max(k.moved,Math.abs(y-k.y0));k.v=k.ly-y;k.ly=y;if(k.moved>6)this.pkScroll(k.s0-(y-k.y0))});
  const pku=p=>{const k=this.pk;if(!k||!k.drag||p.id!==k.id)return;k.drag=false;if(!k.c.active)return;if(k.moved<8)this.pkTap(p.x/R,p.y/R-k.VT+k.sy);else if(Math.abs(k.v)<2)k.v=0};
  this.input.on('pointerup',pku);this.input.on('pointerupoutside',pku);this.input.on('wheel',(p,o,dx,dy)=>{const k=this.pk;if(this.ph==='pick'&&k&&k.c.active)this.pkScroll(k.sy+dy*.5)});
- this.paused=false;this.input.on('pointerup',up);this.input.on('pointerupoutside',up);const rs=()=>{this.aim.on=false;this.joy.on=false;this.jv={x:0,y:0};this.nit.on=false};window.addEventListener('blur',rs);window.addEventListener('touchcancel',rs);document.addEventListener('visibilitychange',rs);
+ this.paused=false;this.input.on('pointerup',up);this.input.on('pointerupoutside',up);const rs=()=>{this.aim.on=false;this.aim.kb=false;this.aim.id=-1;this.aim.x=this.aim.y=this.aim.l=0;this.joy.on=false;this.jv={x:0,y:0};this.nit.on=false};window.addEventListener('blur',rs);window.addEventListener('touchcancel',rs);document.addEventListener('visibilitychange',rs);
  this.setMode(true);this.ar=ARS[0];this.drawArena();this.menu();
 },
 /* ---------- Vòng lặp & vẽ ---------- */
@@ -5292,6 +5425,7 @@ update(){
 </script>
 <script data-module="scene/render">
 /* ▸ MODULE scene/render — Vẽ khung hình (world) */
+/* @LOCK:NO-BRANCH module dùng chung: chỉ GỌI hook (Skills.call / Combat.kit / Status.DEFS). CẤM if/switch theo b.k hoặc tên skill/status cụ thể; logic đặc thù đặt ở kits/* hoặc module mới */
 Scene.mixin('render',(()=>{'use strict';return{
 render(){
  const g=this.g,h=this.hg,p=this.ph;g.clear();h.clear();/* @LOCK:CULL vùng camera + lề 40px; hạt/tia ngoài vùng này không được vẽ */const cc=this.cameras.main,cx0=cc.scrollX-40,cx1=cc.scrollX+W+40,cy0=cc.scrollY-40,cy1=cc.scrollY+H+40;
@@ -5344,6 +5478,7 @@ render(){
 </script>
 <script data-module="scene/hud">
 /* ▸ MODULE scene/hud — Minimap + HUD */
+/* @LOCK:NO-BRANCH module dùng chung: chỉ GỌI hook (Skills.call / Combat.kit / Status.DEFS). CẤM if/switch theo b.k hoặc tên skill/status cụ thể; logic đặc thù đặt ở kits/* hoặc module mới */
 Scene.mixin('hud',(()=>{'use strict';return{
 minimap(h,TT,seen){
  const MS=92,MX=12,MY=TT+8,k=MS/S,cm=this.cameras.main,c=this.ar.c,mx=x=>MX+(x-AX)*k,my=y=>MY+(y-AY)*k,myT=this.pb?this.pb.team:0;
