@@ -4722,10 +4722,12 @@ showPick(lock){
  const bits=[];if(lock&&this.bk)bits.push('Bot chọn: '+T[this.bk].n);else{if(this.sel)bits.push('Đã chọn: '+T[this.sel].n);if(this.bkShown&&this.bk)bits.push('Bot: '+T[this.bk].n)}
  this.ui.push(this.t(W/2,343,bits.join('  ·  '),'14px','#e3e6ff'));
  if(!lock)this.btn(W/2,372,210,40,'Chốt bóng',()=>this.lockPick(),PINK,!!this.sel);
+ if(this.lanPk)this.btn(Math.max(54,W/2-170),372,92,40,'Huỷ',()=>this.lanClose(),0x3b4a70);
 },
 pkScroll(v){const k=this.pk;if(!k||!k.c.active)return;k.sy=cl(v,0,k.max);this.psy=k.sy;k.c.y=k.VT-k.sy;const h=k.VB-k.VT;k.bar.clear();if(k.max>0){const bh=Math.max(24,h*h/k.ch);k.bar.fillStyle(0xffffff,.3).fillRoundedRect(W-8,k.VT+(h-bh)*k.sy/k.max,4,bh,2)}},
 pkTap(x,ly){if(this.pkLock)return;const k=this.pk;for(const h of k.hit)if(x>=h.x&&x<=h.x+h.w&&ly>=h.y&&ly<=h.y+h.h){if(x>h.x+h.w-30&&ly<h.y+30){SFX.play('click');this.info(h.k,'pick')}else if(!this.pkLock){SFX.play('click');this.sel=h.k;this.showPick()}return}},
 lockPick(){
+ if(this.lanPk){const f=this.lanPk;if(this.sel){this.lanPk=null;f(this.sel)}return}
  if(this.training)return this.beginTrain();
  if(this.m22){this.bk=this.pickBot(false);this.bk2=this.pickBot(false);this.ak=this.pickBot(false);return this.begin()}
  if(this.win==='b')this.bwait('Bot đang chọn bóng…',()=>{this.bk=this.pickBot(true);this.bkShown=true;this.showPick(true);this.time.delayedCall(1700,()=>{if(this.ph==='pick')this.begin()})});
@@ -4936,51 +4938,12 @@ lanMenu(){this.lanClose();if(!window.Peer){this.toast('Không tải được Pee
   const go=()=>{let c=inp.value.replace(/\s+/g,'').toUpperCase();if(c.startsWith(PRE.toUpperCase()))c=c.slice(PRE.length);
    if(!/^[A-HJ-NP-Z2-9]{6}$/.test(c)){msg.textContent='Mã gồm 6 ký tự (chữ cái và số 2–9, không có I, O, 0, 1).';return}this.lanJoin(c)};
   btn(r,'Vào phòng',go);btn(o,'Huỷ',()=>this.lanClose(),CANCEL)})},
-lanPick(cb){const L=this.lan;this.lanUI(o=>{
- /* giao diện giống màn chọn bóng 1v1/2v2 (scene/pick): tab nhóm, lưới 4 cột cuộn được, ⓘ xem thông tin, 'Chốt bóng'. Chỉ là DOM; logic LAN vẫn nhận k qua cb(k) đúng một lần */
- const hx=n=>'#'+(n&0xffffff).toString(16).padStart(6,'0'),SEL='#f2c76b';let sel=null,tab='all',done=0;
- o.style.gap='8px';
- el('font-size:20px;font-weight:bold','Chọn bóng của bạn',o);
- const tabsEl=el('display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px',null,o);
- const grid=el('display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;max-width:560px;max-height:44vh;overflow-y:auto;padding:3px;box-sizing:border-box;-webkit-overflow-scrolling:touch;overscroll-behavior:contain',null,o);
- const st=el('font-size:14px;color:#e3e6ff;min-height:18px',null,o);
- const row=el('display:flex;gap:10px;justify-content:center;flex-wrap:wrap',null,o);
- const ok=btn(row,'Chốt bóng',()=>{if(sel&&!done){done=1;cb(sel)}},';background:#ea6a7e;padding:10px 26px');
- btn(row,'Huỷ',()=>this.lanClose(),CANCEL);
- const upd=()=>{st.textContent=sel?'Đã chọn: '+T[sel].n:'';ok.style.opacity=sel?'1':'.4';ok.style.pointerEvents=sel?'auto':'none'};
- const info=k=>{const d=T[k],m=mass(k);
-  const pn=el('position:absolute;inset:0;z-index:2;background:#0a0f1bf7;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:14px;overflow:auto;box-sizing:border-box',null,o);
-  const cd=el('background:#172033;border-radius:20px;border:3px solid '+hx(d.c)+';padding:14px;max-width:520px;width:100%;box-sizing:border-box;text-align:left',null,pn);
-  el('font-size:24px;font-weight:bold;text-align:center;margin-bottom:6px',d.n,cd);
-  for(const x of[['Máu',d.hp/420],['Khối lượng',m/800],['Tăng tốc',560/Math.sqrt(m/300)*(d.ac||1)/580],['Sát thương',d.d/14]]){
-   const r=el('display:flex;align-items:center;gap:8px;font-size:12px;color:#c3cde4;margin:3px 0',null,cd);el('width:84px',x[0],r);
-   const bar=el('flex:1;height:10px;background:#0008;border-radius:5px;overflow:hidden',null,r);
-   el('height:100%;border-radius:5px;background:'+hx(d.c)+';width:'+Math.round(100*Math.max(.05,Math.min(1,x[1])))+'%',null,bar)}
-  const secs=[];if(d.p)secs.push(['BỊ ĐỘNG · '+d.p.n,'#8fd3e8',d.p.d]);if(d.p2)secs.push(['BỊ ĐỘNG · '+d.p2.n,'#8fd3e8',d.p2.d]);
-  if(d.a)secs.push(['CHỦ ĐỘNG · '+d.a.n+(d.a.cd>0?' (hồi '+d.a.cd+'s)':' (không hồi chiêu)'),'#f2a3ae',d.a.d]);
-  if(d.u)secs.push(['ULTIMATE · '+d.u.n+(d.u.need>0?' (nộ '+d.u.need+')':' (không cần nộ)'),'#f2c76b',d.u.d]);
-  for(const x of secs){el('font-size:14px;font-weight:bold;margin-top:10px;color:'+x[1],x[0],cd);el('font-size:13px;color:#e8ebff;line-height:1.35',x[2],cd)}
-  const br=el('display:flex;gap:10px;justify-content:center;flex-wrap:wrap',null,pn);
-  btn(br,'Chọn bóng này',()=>{sel=k;pn.remove();build();upd()},';background:#ea6a7e');btn(br,'Đóng',()=>pn.remove(),';background:#3b4a70')};
- const build=()=>{const sy=grid.scrollTop;tabsEl.textContent='';grid.textContent='';
-  const tabs=[{id:'all',n:'Tất cả',c:0xffffff},...GROUPS],cur=tabs.find(q=>q.id===tab)||tabs[0];
-  for(const q of tabs){const on=q.id===cur.id;
-   btn(tabsEl,q.n,()=>{if(tab!==q.id){tab=q.id;grid.scrollTop=0;build()}},';padding:5px 10px;border-radius:10px;font-size:12px;'+(on?'background:'+hx(q.c)+';color:#080c16':'background:#2a1650;box-shadow:inset 0 0 0 2px '+hx(q.c)))}
-  const ks=cur.id==='all'?KEYS:KEYS.filter(k=>T[k].tg&&T[k].tg.includes(cur.id));
-  for(const k of ks){const d=T[k],tg=d.tg||[],tc=(cur.id==='all'?GROUPS.find(q=>q.id===tg[0])||cur:cur).c,on=sel===k;
-   const t=el('position:relative;background:#172033;border-radius:14px;padding:8px 4px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;box-sizing:border-box;border:'+(on?'3px solid '+SEL:'2px solid '+hx(d.c)),null,grid);
-   t.onclick=()=>{sel=k;build();upd()};
-   if(on)el('position:absolute;left:6px;top:4px;font-size:10px;color:#8fd3e8','BẠN',t);
-   const i=el('position:absolute;right:6px;top:2px;font-size:16px;padding:2px 4px','ⓘ',t);i.onclick=e=>{e.stopPropagation();info(k)};
-   const z=Math.round(Math.max(28,Math.min(46,d.r*2)));
-   el('margin-top:8px;border-radius:50%;width:'+z+'px;height:'+z+'px;background:radial-gradient(circle at 35% 30%,'+hx(d.c2||0xffffff)+','+hx(d.c)+' 62%,#0007);box-shadow:0 0 0 2px '+hx(d.c)+'66',null,t);
-   const ell='max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-   el(ell+'font-size:14px;font-weight:bold;margin-top:4px',d.n,t);
-   el(ell+'font-size:10px;color:#c3cde4','HP '+d.hp+' · '+Math.round(mass(k)/10)/10+' kg',t);
-   el(ell+'font-size:9px;color:'+hx(tc),tg.map(q=>q===cur.id?'['+q.toUpperCase()+']':q.toUpperCase()).join(' · '),t)}
-  grid.scrollTop=sy};
- build();upd();
- L.ptm=setTimeout(()=>{if(this.lan===L&&this.lanO===o)this.lanDropped('Hết thời gian chọn bóng.')},90000)})},
+/* dùng lại màn chọn bóng thường (scene/pick: showPick). lockPick/Huỷ được rẽ sang this.lanPk; callback cb(k) vẫn chỉ chạy đúng một lần */
+lanPick(cb){const L=this.lan;this.lanGone();
+ this.lanPk=cb;this.sel=null;this.bk=null;this.bkShown=false;this.psy=0;
+ this.kill(this.tmp);this.tmp=[];this.bl=[];this.t1.setVisible(false);this.t2.setVisible(false);this.title.setText('LAN · CHỌN BÓNG');this.sub.setText('');
+ this.showPick();
+ clearTimeout(L.ptm);L.ptm=setTimeout(()=>{if(this.lan===L&&this.lanPk===cb)this.lanDropped('Hết thời gian chọn bóng.')},90000)},
 lanCode(L){this.lanUI(o=>{el('font-size:16px','Mã phòng',o);el('font-size:56px;letter-spacing:4px;font-weight:bold;color:#7df3ff',L.code,o);
  el('font-size:14px;color:#c9a6ff','Đưa mã này cho bạn bè rồi chờ họ vào…',o);btn(o,'Huỷ',()=>this.lanClose(),CANCEL)})},
 lanFail(e){const t=e&&e.type,L=this.lan;if(!L)return;
@@ -4988,19 +4951,20 @@ lanFail(e){const t=e&&e.type,L=this.lan;if(!L)return;
  if(['network','socket-error','socket-closed','server-error','disconnected','unavailable-id','invalid-id'].includes(t)&&((L.conn&&L.conn.open)||(L.role==='host'&&L.opened&&L.peer&&!L.peer.destroyed)))return;
  /* host: lỗi WebRTC/ICE của KHÁCH không được phá phòng — bỏ khách đó và chờ người khác (đã vào trận thì để heartbeat quyết định) */
  if(L.role==='host'&&(t==='webrtc'||t==='peer-unavailable')){if(L.conn&&!L.started)this.lanGuestLost(L,'Khách không kết nối được. Đang chờ người khác…');return}
- const inMatch=!!L&&(this.lanH()||this.lanGs())&&this.ph!=='menu';this.lanClose();if(inMatch)this.exitMatch();this.toast(MSG[t]||'Lỗi kết nối: '+(t||'?'))},
-lanDropped(m){if(!this.lan)return;const h=(this.lanH()||this.lanGs())&&this.ph!=='menu';this.lanClose();this.toast(m);if(h)this.exitMatch()},
+ const inMatch=!!L&&(this.lanH()||this.lanGs())&&this.ph!=='menu';this.lanClose();if(inMatch&&this.ph!=='menu')this.exitMatch();this.toast(MSG[t]||'Lỗi kết nối: '+(t||'?'))},
+lanDropped(m){if(!this.lan)return;const h=(this.lanH()||this.lanGs())&&this.ph!=='menu';this.lanClose();this.toast(m);if(h&&this.ph!=='menu')this.exitMatch()},
 /* host: khách rời/lỗi. Chưa vào trận → giữ phòng mở chờ người khác; đã vào trận → kết thúc */
 lanGuestLost(L,msg){if(this.lan!==L)return;if(L.started){this.lanDropped(msg);return}
  clearInterval(L.hb);L.hb=null;clearTimeout(L.ptm);L.ptm=null;if(L.offv){L.offv();L.offv=null}
  const oc=L.conn;L.conn=null;try{if(oc)oc.close()}catch(x){}
  L.ch=null;L.fk=0;L.hk=L.gk=null;L.q=0;L.rq=0;L.away=0;L.pend=null;L.goFight=false;
  this.lanCode(L);this.toast(msg)},
-lanClose(){const L=this.lan;this.lan=null;this.lanGone();if(this.sui&&this.sui.length){this.kill(this.sui);this.sui=[]}
+lanClose(){const L=this.lan;this.lan=null;this.lanPk=null;this.lanGone();if(this.sui&&this.sui.length){this.kill(this.sui);this.sui=[]}
  delete this.cast;delete this.ult;
  if(!L)return;clearInterval(L.hb);clearTimeout(L.tm);clearTimeout(L.ptm);clearTimeout(L.rtm);if(L.offv)L.offv();
  try{if(L.conn&&L.conn.open)L.conn.send({t:'bye'})}catch(e){}
- try{if(L.conn)L.conn.close();if(L.peer)L.peer.destroy()}catch(e){}},
+ try{if(L.conn)L.conn.close();if(L.peer)L.peer.destroy()}catch(e){}
+ if(this.ph==='pick'||this.ph==='info')this.menu()},/* đang ở màn chọn bóng LAN thì về menu */
 /* ── HOST ── */
 lanHost(tries){const AL='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<6;i++)code+=AL[Math.random()*AL.length|0];
  const L=this.lan={role:'host',sync:true,code,hk:null,gk:null,conn:null,peer:null};
