@@ -304,8 +304,8 @@ const Status=(()=>{
   if(d.res&&d.res[b.k]!==undefined)dur*=d.res[b.k];
   {const rt=RES_TYPE[b.k];if(rt&&d.type&&rt[d.type]!==undefined)dur*=rt[d.type]}
   const ul=sc.noRg||(src&&src.ut>0)?1:0;
-  if(s){s.t=d.stack?s.t+dur:Math.max(s.t,dur);if(src)s.src=src;s.ul=ul}
-  else b.st[id]={t:dur,tk:d.tick||0,src,ul};
+  if(s){s.t=d.stack?s.t+dur:Math.max(s.t,dur);if(src)s.src=src;s.ul=ul;s.at=sc.tt}
+  else b.st[id]={t:dur,tk:d.tick||0,src,ul,at:sc.tt};
   if(opt){const q=b.st[id];for(const k in opt)q[k]=opt[k]}
   return true};
  /* giá trị của trạng thái đang chạy: bản gắn (s) ưu tiên hơn khai báo chung (d) */
@@ -592,8 +592,8 @@ const Combat=(()=>{
  const hit=(sc,a,b,imp,va=0)=>{
   const ka=kit(a.k),kb=kit(b.k);
   if(a.dum||a.ss>0||a.team===b.team||(ka.noHit&&ka.noHit(a)))return;
-  if(b.gh>0||b.sh>0){sc.pop(b.x,b.y-b.r-6,'Né!','#c9a6ff');return}
-  if(kb.dodge&&kb.dodge(sc,a,b,imp))return;
+  if(b.gh>0||b.sh>0){sc.pop(b.x,b.y-b.r-6,'Né!','#c9a6ff');if(sc.lanCap)sc.lanCap.push({t:b,d:0,nl:false,dg:1});return}/* LAN: ghi nhận né để lanSettle không chia đôi */
+  if(kb.dodge&&kb.dodge(sc,a,b,imp)){if(sc.lanCap)sc.lanCap.push({t:b,d:0,nl:false,dg:1});return}
   if(kb.defend)kb.defend(sc,a,b,imp);
   const f=cl(imp/CFG.IMP_DIV,CFG.IMP_MIN,CFG.IMP_MAX),mm=cl(2*a.m/(a.m+b.m),CFG.MASS_MIN,CFG.MASS_MAX),sb=1+CFG.SPD_GAIN*cl((va-CFG.SPD_BASE)/CFG.SPD_DIV,0,CFG.SPD_MAX);
   const d=T[a.k].d*f*mm*sb*(a.dm>0?2:1)*(a.pw>0?2:a.gp>0?1.5:1)*(ka.mul?ka.mul(sc,a):1);
@@ -997,13 +997,13 @@ const Controllers=(()=>{
    if(sc&&sc.ph!=='fight'){this.q.length=0;return}
    if(m.cast&&this.q.length<8){const c=m.cast,d=c&&typeof c==='object'?c.dir:null,p=c&&typeof c==='object'?c.pt:null;let dir;
     if(d&&typeof d==='object'){const dx=F(d.x),dy=F(d.y),dn=Math.hypot(dx,dy);if(dn>1e-6)dir={x:dx/dn,y:dy/dn}}
-    let pt;if(p&&typeof p==='object'){pt={};if(p.x!==undefined)pt.x=C(p.x,4000);if(p.y!==undefined)pt.y=C(p.y,4000);if(p.len!==undefined)pt.len=C(p.len,1200);if(p.hx!==undefined)pt.hx=Math.round(C(p.hx,12));if(p.aim!==undefined)pt.aim=!!p.aim}
+    let pt;if(p&&typeof p==='object'){pt={};if(p.x!==undefined)pt.x=C(p.x,4000);if(p.y!==undefined)pt.y=C(p.y,4000);if(p.len!==undefined)pt.len=C(p.len,1200);if(p.hx!==undefined)pt.hx=Math.round(C(p.hx,12));if(p.aim!==undefined)pt.aim=!!p.aim;if(p.ang!==undefined)pt.ang=C(p.ang,7)}
     this.q.push({t:'cast',dir,pt})}
-   if(m.ult&&this.q.length<8)this.q.push({t:'ult',hx:m.hx===undefined?undefined:Math.round(C(m.hx,12))})}
+   if(m.ult&&this.q.length<8)this.q.push({t:'ult',hx:m.hx===undefined?undefined:Math.round(C(m.hx,12)),hs:Array.isArray(m.hs)&&m.hs.length===6?m.hs.map(v=>Math.max(0,Math.min(12,Math.round(F(v))))):undefined,sx:m.sx===undefined?undefined:C(m.sx,1),sy:m.sy===undefined?undefined:C(m.sy,1)})}
   move(){return performance.now()-this.ts>550?{x:0,y:0}:{x:this.in.x,y:this.in.y}}
   boost(){return performance.now()-this.ts>550?false:this.in.boost}
   act(sc,b){if(sc.ph!=='fight'){this.q.length=0;return}while(this.q.length){const a=this.q.shift();if(b.dead)continue;sc.lanTrust=1;/* LAN: lệnh do chủ bóng đã kiểm tra điều kiện → máy nhận KHÔNG từ chối vì lệch acd/rg/khoá/stack vài ms (tránh lệch bộ đếm NetSync.reg) */
-   try{if(a.t==='ult'){if(a.hx!==undefined)Skills.call(sc,b.k,'lanIn',b,a);sc.ult(b)}else sc.cast(b,a.dir||sc.autoDir(b),a.pt)}finally{sc.lanTrust=0}}}
+   try{if(a.t==='ult'){if(a.hx!==undefined||a.sx!==undefined)Skills.call(sc,b.k,'lanIn',b,a);sc.ult(b)}else sc.cast(b,a.dir||sc.autoDir(b),a.pt)}finally{sc.lanTrust=0}}}
  }
  /* bù nhìn: đứng yên (chế độ luyện tập) */
  class DummyController extends Controller{}
@@ -1019,7 +1019,8 @@ const Controllers=(()=>{
    rnd(): luồng ngẫu nhiên RIÊNG của bên kích hoạt (không dùng RNG chung, để Guest không cần rút số theo Host). Không rẽ nhánh theo mã bóng (@LOCK:NO-BRANCH). */
 const NetSync=(()=>{
  const REG={};
- const MOVEKEYS=new Set(['pt.ult','pt.warp','pt.hit','lc.ult','lc.dash','m:jgQuake','m:magSkill','m:fmSlam','m:fmFinal','ec.ult','m:mzBoom','sb.hit','gl.hit','gale.ult']);
+ const MOVEKEYS=new Set(['pt.ult','pt.hit','lc.ult','lc.dash','m:jgQuake','m:magSkill','m:fmSlam','m:fmFinal','ec.ult','m:mzBoom','sb.hit','gl.hit','gale.ult','m:clDetonate','reap.hit','m:jgShock','thief.ult','pt.mk']);
+ const RECVHOLD=new Set(['pt.warp']);/* tự dịch chuyển bóng mình (không khoá nội suy ở máy gửi) nhưng máy nhận phải khoá */
  const def=(key,fn)=>{REG[key]=fn};
  const enc=(sc,v)=>{
   if(v&&typeof v==='object'){
@@ -1054,6 +1055,7 @@ const NetSync=(()=>{
   sc.nsIn=1;try{for(const item of list.slice(0,64)){
    if(!Array.isArray(item)||typeof item[0]!=='string')continue;
    const fn=REG[item[0]];if(!fn)continue;
+   if((MOVEKEYS.has(item[0])||RECVHOLD.has(item[0]))&&sc.lan){sc.lan.op=null;sc.lan.hold=Math.max(sc.lan.hold||0,performance.now()+200)}/* máy nhận: bỏ gói p cũ + khoá nội suy để đối thủ không bị giật về chỗ cũ */
    const cp=sc.lanCap;sc.lanCap=null;try{fn.apply(sc,item.slice(1).map(a=>dec(sc,a)))}catch(e){console.warn('NetSync',item[0],e)}finally{sc.lanCap=cp}}}finally{sc.nsIn=0}};
  /* ngẫu nhiên xác định THEO TỪNG BÓNG (cùng bóng + cùng thứ tự gọi => cùng số ở cả hai máy; lệch số lần gọi chỉ ảnh hưởng đúng bóng đó). Dùng cho chiêu chạy lặp ở cả hai máy */
  const hr=(sc,b)=>{if(!sc.rsd)sc.rsd=((Math.random()*4294967296)>>>0)||1;const i=sc.bl?sc.bl.indexOf(b):0;return hrand(sc.rsd,i<0?7:i,b?(b.hrc=(b.hrc|0)+1):1)};
@@ -1532,14 +1534,17 @@ vul(b){return b.k==='vector'&&b.ut>0&&!b.dead},
 vecCol(a,b,imp){
  if(a.k==='vector'&&!a.dead&&a.team!==b.team&&(a.vs|0)<VCMAX){a.vs=(a.vs|0)+1;a.mv*=1.05;a.acc*=1.05;this.pop(a.x,a.y-a.r-24,'THỨ NGUYÊN ×'+a.vs,'#ffffff');this.ring(a.x,a.y,a.r*2.6,0xffffff);this.spark(a.x,a.y,0xffffff,8)}
  if(a.vk&&imp>70)this.vkHit(a)},
-vkHit(b){const q=b.vk;if(!q)return;b.vk=null;Motion.clear(b);const s=q.src,d=8+q.L*.085;
+vkHit(b){const q=b.vk;if(!q)return;
+ if(this.lanS()){if(NetSync.owns(this,b)){b.vk=null;NetSync.emit(this,b,'vk.hit',b,q.src,q.L)}return}/* LAN: máy của nạn nhân (mô phỏng thật va tường, chưa bị nội suy bật ngược) quyết định rồi gửi vk.hit; máy kia không tự xét nữa */
+ b.vk=null;this.vkDo(b,q.src,q.L)},
+vkDo(b,s,L){b.vk=null;Motion.clear(b);const q={src:s,L},d=8+q.L*.085;
  this.am=s&&s.dm>0?2:1;const r=this.hurt(b,d,s);this.am=1;
  if(r!==false){this.pop(b.x,b.y-b.r-6,Math.round(r)+'!','#ffffff');this.spark(b.x,b.y,0xffffff,14);this.ring(b.x,b.y,b.r*2.4,0xffffff);this.cameras.main.shake(120+q.L*.2,.006)}},
 vecCast(b,dir,pt){
  const mk=b.vmk;
  if(mk&&mk.dv&&mk.dv.own===b&&!mk.dead){/* Thiên biến Vector: lực mạnh lên mục tiêu bị đánh dấu ở bất kì đâu */
-  let ux=dir.x,uy=dir.y,n=Math.hypot(ux,uy);
-  if(!pt||n<.01){ux=mk.x-CX;uy=mk.y-CY;n=Math.hypot(ux,uy);if(n<8){const a=NetSync.hr(this,b)*6.2832;ux=Math.cos(a);uy=Math.sin(a);n=1}}
+  let ux=dir.x,uy=dir.y,n=Math.hypot(ux,uy);const ha=NetSync.hr(this,b)*6.2832;/* LAN: luôn rút 1 số xác định mỗi lần Thiên biến (kể cả khi không dùng) để bộ đếm b.hrc hai máy không lệch khi mục tiêu ≈ tâm sàn */
+  if(!pt||n<.01){ux=mk.x-CX;uy=mk.y-CY;n=Math.hypot(ux,uy);if(n<8){ux=Math.cos(ha);uy=Math.sin(ha);n=1}}
   ux/=n;uy/=n;const v=900*this.kf(mk);Motion.dir(this,mk,ux,uy,v,.35,{src:b,set:{vk:{L:320,t:1.8}}});mk.vk={src:b,L:320,t:1.8};
   this.vca.push({x:mk.x,y:mk.y,ux,uy,L:150,own:b,l:.55,l0:.55,age:.2,hit:this.bl.slice(),ul:1,fx:1});
   this.vca.push({x:b.x,y:b.y,ux:(mk.x-b.x)/(Math.hypot(mk.x-b.x,mk.y-b.y)||1),uy:(mk.y-b.y)/(Math.hypot(mk.x-b.x,mk.y-b.y)||1),L:Math.hypot(mk.x-b.x,mk.y-b.y),own:b,l:.35,l0:.35,age:.2,hit:this.bl.slice(),ul:1,fx:1});
@@ -1623,6 +1628,7 @@ vecFx(g){
 
 /* ----- Kỹ năng / ult (Skills.def) ----- */
 Skills.def('vector',{
+  lanPre:function(b,pt){if(pt&&pt.len)return undefined;const mk=b.vmk;if(mk&&mk.dv&&mk.dv.own===b&&!mk.dead)return undefined;/* Thiên biến giữ nguyên */return Object.assign({},pt,{len:Math.round(this.vecAuto(b))})},/* LAN: chạm nhanh chốt độ dài mũi tên ở máy gửi */
   cast:function(b,o,dir,pt,d,k){this.vecCast(b,dir,pt);},
   ult:function(b,o,cm,u,k){this.vecUlt(b)},
   endUlt:function(b){this.vecEnd(b)}
@@ -1646,7 +1652,7 @@ Kits.addFx('world',30,'vecFx');
 /* ----- Hook vật lý/va chạm ----- */
 Kits.addPair('after',20,'vecCol',1);
 /* ----- NetSync (LAN): chủ mũi tên (src của dấu vk) quyết định sát thương khi nạn nhân va; ngẫu nhiên theo luồng riêng từng bóng ----- */
-NetSync.hook('vkHit',b=>b.vk?b.vk.src:b);
+NetSync.def('vk.hit',function(b,s,L){if(!b||b.dead)return;this.vkDo(b,s,Number.isFinite(L)?L:320)});
 </script>
 <script data-module="kits/cubic">
 /* ▸ MODULE kits/cubic — Kit Cubic: khối, ô ult, nổ */
@@ -1878,8 +1884,8 @@ Combat.kit('hexsword',{
 Skills.def('hexsword',{
  /* LAN: gửi/nhận loại kiếm đang chọn (scene/lan gọi qua hook, không rẽ nhánh theo mã bóng) */
  lanPt:function(b,pt){return(pt&&pt.hx!==undefined)?pt:Object.assign({},pt,{hx:b.hxsel})},
- lanUlt:function(b){return{hx:b.hxsel}},
- lanIn:function(b,a){b.hxsel=Math.max(0,Math.min(5,a.hx|0))},
+ lanUlt:function(b){return{hx:b.hxsel,hs:b.hxlast?b.hxlast.s:undefined}},
+ lanIn:function(b,a){b.hxsel=Math.max(0,Math.min(5,a.hx|0));if(Array.isArray(a.hs)&&a.hs.length===6){this.hxInit(b);const h=a.hs.map(v=>Math.max(0,Math.min(HXMAX,v|0)));if(h.reduce((x,y)=>x+y,0)<=HXMAX)for(let i=0;i<6;i++)b.hxs[i]=h[i]}/* LAN: lấy đúng stack kiếm của bên gửi lúc tung ult → cùng nhánh hxSix/hxUlt và cùng pre[t] (số tầng đốt/sát thương) ở hai máy */},
  accMul:function(b){return this.hxSpd(b)},/* Lôi kiếm: +gia tốc */
  capMul:function(b){return this.hxSpd(b)},/* Lôi kiếm: +tốc độ tối đa */
  cast:function(b,o,dir,pt,d,k){this.hxInit(b);
@@ -2156,8 +2162,9 @@ hxUltType(b){const s=b.hxs;let t=-1;
   if(!o||Math.hypot(o.x-b.x,o.y-b.y)>HXD.slashR-10+o.r){t=-1;for(let i=1;i<6;i++)if(s[i]>=HXNEED&&(t<0||s[i]>s[t]))t=i}}
  return t},
 hxUlt(b,o,cm){
+ if(!this.lanTrust&&b.hxs)b.hxlast={f:this.hxFull(b)?1:0,s:b.hxs.slice()};/* LAN: chụp stack TRƯỚC khi trừ để gửi sang máy kia (lanUlt chạy sau khi ult đã thực thi) */
  if(this.hxFull(b)){b.hxu=-1;return this.hxSix(b,o,cm)}
- const t=b.hxu>=0?b.hxu:this.hxUltType(b);if(t<0)return;b.hxu=-1;
+ let t=b.hxu>=0?b.hxu:this.hxUltType(b);if(t<0&&this.lanTrust)t=Math.max(0,Math.min(5,b.hxsel|0));/* LAN: stack chưa kịp đồng bộ → dùng loại kiếm bên gửi đã chọn (lanIn) */if(t<0)return;b.hxu=-1;
  const pre=b.hxs.slice(),E=HXS[t],f=(o&&o!==b&&!o.dead)?o:null;b.hxs[t]=Math.max(0,pre[t]-HXCOST);
  this.pop(b.x,b.y-b.r-34,E.u.toUpperCase()+'!',E.h);this.ring(b.x,b.y,80,E.c);this.ring(b.x,b.y,44,0xffffff);this.spark(b.x,b.y,E.c,16);cm.shake(200,.01);
  const ang=f?Math.atan2(f.y-b.y,f.x-b.x):Math.atan2(b.dy||0,b.dx||1);
@@ -2884,6 +2891,7 @@ Kits.addStep('post',10,'soulStep',1);
 Kits.addFx('world',20,'dvFx');
 /* ----- Hook vật lý/va chạm ----- */
 Skills.def('devourer',{onSlam:function(a,b){this.soulDrop(a,b)}});
+NetSync.hook('soulDrop',(own,v)=>own);/* LAN: chỉ máy chủ Devourer quyết định có rơi hồn (imp>230) rồi gửi sang; cả hai máy cùng reg nid đúng 1 lần → không lệch nid */
 /* ----- NetSync (LAN): chủ Devourer quyết định nuốt hồn / ult Loạn Thần ----- */
 NetSync.def('dv.eat',function(s,pull){if(!s||s.l<=0||!s.own||s.own.dead)return;s.l=0;this.soulEat(s,pull)});
 NetSync.def('dv.ult',function(b,t,n){if(!b||!t)return;const cm=this.cameras.main;b.sn=0;this.addSt(t,'conf',3,b);if(n>0){const r=this.hurt(t,10*n,b);if(r!==false)this.pop(t.x,t.y-t.r-6,Math.round(r)+'!','#d9a8ff')}for(let i=0;i<Math.min(n,14);i++)this.dfx.push({a:b,b:t,l:.42+i*.035,l0:.42+i*.035,c:i%2?0xd9a8ff:0xb56cff,w:3,cu:(i%2?1:-1)*(14+i*7)});
@@ -2898,6 +2906,7 @@ sbSpawn(){const c=[[CX,CY],[CX,CY-90],[CX,CY+90],[CX-120,CY],[CX+120,CY]],q=c.fi
 sbKick(b,dir,mega){
  if(!this.sb)this.sbSpawn();const s=this.sb;
  if(!mega){
+  if(!s.h&&this.lanTrust&&Math.hypot(s.x-b.x,s.y-b.y)<b.r+SBR+26&&!(s.fly>0&&s.own)){s.h=b;s.fly=0;s.own=null;s.mega=0;s.nc=0;s.vx=s.vy=0}/* LAN (máy nhận lệnh sút): bóng nằm sát chân bên gửi → coi như đã nhặt (sb.pick tới chậm), KHÔNG hiểu thành triệu hồi */
   if(!s.h){s.h=b;s.fly=0;s.own=null;s.mega=0;s.nc=0;s.vx=s.vy=0;s.x=b.x+b.dx*(b.r+SBR+3);s.y=b.y+b.dy*(b.r+SBR+3);this.ring(b.x,b.y,50,0xd8ffe4);this.pop(b.x,b.y-b.r-14,'Triệu hồi bóng','#d8ffe4');return true}
   if(s.h!==b)return false}
  else if(s.h&&s.h!==b)this.pop(b.x,b.y-b.r-26,'Cướp bóng!','#ffd45a');
@@ -2905,6 +2914,7 @@ sbKick(b,dir,mega){
  s.h=null;s.own=b;s.fly=1;s.mega=mega?1:0;s.hb=[];s.nc=.35;const sp=mega?1100:720;
  s.x=b.x+ux*(b.r+SBR+2);s.y=b.y+uy*(b.r+SBR+2);s.vx=ux*sp+b.vx*.3;s.vy=uy*sp+b.vy*.3;b.vx-=ux*60;b.vy-=uy*60;b.dx=ux;b.dy=uy;
  this.ring(s.x,s.y,b.r*2.2,mega?0xffd45a:0xd8ffe4);this.spark(s.x,s.y,mega?0xffd45a:0xd8ffe4,mega?18:10);SFX.play('tick');return true},
+sbPick(b){const s=this.sb;if(!s||!b||b.dead)return;s.h=b;s.fly=0;s.own=null;s.mega=0;s.vx=s.vy=0;this.pop(b.x,b.y-b.r-16,'Nhặt bóng','#d8ffe4');this.ring(b.x,b.y,b.r*2.2,0xd8ffe4);this.spark(b.x,b.y,0xd8ffe4,8)},
 sbLoose(h,a){const s=this.sb;if(!s||s.h!==h)return;s.h=null;s.nc=.45;s.fly=0;s.own=null;s.mega=0;s.vx=h.dx*260+(NetSync.hr(this,h)-.5)*200;s.vy=h.dy*260+(NetSync.hr(this,h)-.5)*200;this.pop(h.x,h.y-h.r-16,'Mất bóng!','#ff8cc4')},
 sbGoal(s,own){
  const o=this.foe(own),mg=s.mega,cm=this.cameras.main;
@@ -2929,7 +2939,8 @@ sbStep(dt){
  for(const o of this.obs()){const dx=s.x-o.x,dy=s.y-o.y,d=Math.hypot(dx,dy),mn=r+o.r;if(d<mn&&d>0){const nx=dx/d,ny=dy/d,v=-(s.vx*nx+s.vy*ny);s.x=o.x+nx*mn;s.y=o.y+ny*mn;if(v>0){s.vx+=(1+e)*v*nx;s.vy+=(1+e)*v*ny}}}
  for(const b of this.bl){if(b.dead||b.air)continue;const dx=s.x-b.x,dy=s.y-b.y,d=Math.hypot(dx,dy),mn=r+b.r;if(d>=mn)continue;const nx=dx/(d||1),ny=dy/(d||1);
   if(s.fly>0&&s.own){if(b.team===s.own.team)continue;if(s.hb.includes(b))continue;if(NetSync.owns(this,s.own))NetSync.emit(this,s.own,'sb.hit',b,nx,ny);continue}
-  if(b.k==='striker'){if(s.nc>0)continue;s.h=b;s.fly=0;s.own=null;s.mega=0;s.vx=s.vy=0;this.pop(b.x,b.y-b.r-16,'Nhặt bóng','#d8ffe4');this.ring(b.x,b.y,b.r*2.2,0xd8ffe4);this.spark(b.x,b.y,0xd8ffe4,8);return}
+  if(b.k==='striker'){if(s.nc>0)continue;if(this.lanS()){if(NetSync.owns(this,b)){NetSync.emit(this,b,'sb.pick',b);return}continue}/* LAN: chỉ máy chủ Striker quyết định nhặt bóng rồi gửi sb.pick → không còn lệch 2px giữa hai máy */
+   this.sbPick(b);return}
   s.x=b.x+nx*mn;s.y=b.y+ny*mn;const rel=b.vx*nx+b.vy*ny,imp=Math.max(0,rel)*1.3+120;s.vx+=nx*imp;s.vy+=ny*imp;const q=Math.hypot(s.vx,s.vy);if(q>600){s.vx*=600/q;s.vy*=600/q}}
 },
 goals(g){const pu=.6+.4*Math.sin(this.tt*4),myT=this.pb?this.pb.team:0;
@@ -2951,7 +2962,9 @@ drawFoot(g,s){const r=SBR,x=s.x,y=s.y,rot=s.rot||0;
 /* ----- Kỹ năng / ult (Skills.def) ----- */
 Skills.def('striker',{
   cast:function(b,o,dir,pt,d,k){if(!this.sbKick(b,dir,0)){if(b===this.pb)this.pop(b.x,b.y-b.r-10,'Bóng đang bị giữ!','#d8ffe4');return 'stop'}},
-  ult:function(b,o,cm,u,k){this.sbKick(b,this.autoDir(b),1);cm.shake(200,.008)}
+  lanIn:function(b,a){if(Number.isFinite(a.sx)&&Number.isFinite(a.sy))b.sdir={x:a.sx,y:a.sy}},
+  lanUlt:function(b){return b.sdir?{sx:+b.sdir.x.toFixed(4),sy:+b.sdir.y.toFixed(4)}:undefined},
+  ult:function(b,o,cm,u,k){let d;if(this.lanTrust&&b.sdir){d=b.sdir;b.sdir=null}else{d=this.autoDir(b);b.sdir={x:d.x,y:d.y}}/* LAN: hướng sút ult do bên gửi chốt */this.sbKick(b,d,1);cm.shake(200,.008)}
 });
 /* ----- Hook điều khiển/giao diện ----- */
 Skills.def('striker',{
@@ -2969,6 +2982,7 @@ Skills.def('striker',{aiWant:function(b,d){const q=this.sb;return !!q&&(q.h===b?
 Kits.addStep('post',30,'sbStep',1);
 Kits.addFx('world',110,function(g){if(this.sb)this.drawFoot(g,this.sb)});
 /* ----- NetSync (LAN): chủ cú sút quyết định bóng trúng ai; Goal do chủ bóng xử lý ----- */
+NetSync.def('sb.pick',function(b){if(!this.sb||!b||b.dead)return;this.sbPick(b)});
 NetSync.def('sb.hit',function(b,nx,ny){const s=this.sb;if(!s||!s.own||!b||b.dead)return;s.hb.push(b);const mg=s.mega;const rr=this.hurtAs(b,mg?30:16,s.own,mg);
    if(rr!==false){const kk=this.kf(b);b.vx-=nx*(mg?520:320)*kk;b.vy-=ny*(mg?520:320)*kk;this.addSt(b,'stun',mg?1.5:.5,s.own);this.pop(b.x,b.y-b.r-6,Math.round(rr)+'!','#d8ffe4');this.spark(b.x,b.y,0xd8ffe4,14);this.ring(b.x,b.y,b.r*2.4,0x1fae5a);this.cameras.main.shake(mg?200:110,mg?.01:.005)}
    else this.pop(b.x,b.y-b.r-6,'Né!','#c9a6ff');
@@ -3098,13 +3112,15 @@ rpHit(a,b,nx,ny,key){
  if(wa)a.ps=b;if(wb)b.ps=a;
  const hm=this.hcm||(this.hcm={});if((hm[key]||0)>0)return true;hm[key]=.4;
  const imp=Math.max(120,-((b.vx-a.vx)*nx+(b.vy-a.vy)*ny));
- if(wa)this.wkStrike(a,b,nx,ny,imp,ka);if(wb)this.wkStrike(b,a,-nx,-ny,imp,kb);return true},
-wkStrike(r,o,nx,ny,imp,wk){
+ const go=(r,o,x,y,k)=>{if(!this.lanS()){this.wkStrike(r,o,x,y,imp,k);return}/* LAN: chỉ máy chủ Rapier quyết định xuyên/nảy rồi gửi rp.strike (imp/hướng/dash của chủ) → hai máy không còn tự xử lý lệch nhau */
+ if(NetSync.owns(this,r))NetSync.emit(this,r,'rp.strike',r,o,x,y,imp,k?1:0,Motion.is(r,'dash')?1:0)};
+ if(wa)go(a,b,nx,ny,ka);if(wb)go(b,a,-nx,-ny,kb);return true},
+wkStrike(r,o,nx,ny,imp,wk,dash){
  const d0=this.wkDir(r,o),w=WD[d0],dm=r.dm>0?2:1;
- if(Motion.is(r,'dash')){this.am=dm;const v=this.hurt(o,wk?20:12,r);this.am=1;this.pop(o.x,o.y-o.r-6,v===false?'Né!':Math.round(v),'#e8f0ff');this.ring(o.x,o.y,o.r*2.2,0xe8f0ff);this.spark(o.x,o.y,0xe8f0ff,wk?10:6);if(!wk){this.cameras.main.shake(80,.003);SFX.play('zap');return}}
+ if(dash===undefined?Motion.is(r,'dash'):dash){this.am=dm;const v=this.hurt(o,wk?20:12,r);this.am=1;this.pop(o.x,o.y-o.r-6,v===false?'Né!':Math.round(v),'#e8f0ff');this.ring(o.x,o.y,o.r*2.2,0xe8f0ff);this.spark(o.x,o.y,0xe8f0ff,wk?10:6);if(!wk){this.cameras.main.shake(80,.003);SFX.play('zap');return}}
  else{this.nrf=1;this.am=1;this.hit(r,o,imp,Math.max(0,r.vx*nx+r.vy*ny));this.nrf=0}
  this.am=dm;const bn=this.hurt(o,15,r);this.am=1;
- if(bn!==false){this.pop(o.x+w[0]*o.r,o.y+w[1]*o.r-o.r-18,'ĐIỂM YẾU +'+Math.round(bn),'#ff4d6d');this.ring(o.x+w[0]*o.r,o.y+w[1]*o.r,46,0xff4d6d);this.spark(o.x+w[0]*o.r,o.y+w[1]*o.r,0xff4d6d,14);this.cameras.main.shake(130,.006);{const nd=(d0+1+(NetSync.hrand(this.rsd||1,this.bl.indexOf(r),(r.wkn=(r.wkn|0)+1)*16+this.bl.indexOf(o))*3|0))%4;if(this.lanS()&&NetSync.owns(this,r))NetSync.emit(this,r,'rp.wk',r,o,nd);else r.wp.set(o,nd)}}
+ if(bn!==false){this.pop(o.x+w[0]*o.r,o.y+w[1]*o.r-o.r-18,'ĐIỂM YẾU +'+Math.round(bn),'#ff4d6d');this.ring(o.x+w[0]*o.r,o.y+w[1]*o.r,46,0xff4d6d);this.spark(o.x+w[0]*o.r,o.y+w[1]*o.r,0xff4d6d,14);this.cameras.main.shake(130,.006);{const nd=(d0+1+(NetSync.hrand(this.rsd||1,this.bl.indexOf(r),(r.wkn=(r.wkn|0)+1)*16+this.bl.indexOf(o))*3|0))%4;if(this.lanS()&&NetSync.owns(this,r))NetSync.emit(this,r,'rp.wk',r,o,nd);else if(!(this.lanS()&&this.nsIn))r.wp.set(o,nd)/* LAN: máy nhận chỉ nhận hướng điểm yếu qua rp.wk của chủ, không tự ghi */}}
  else this.pop(o.x,o.y-o.r-24,'Né!','#c9a6ff');
  r.vx+=nx*140;r.vy+=ny*140;SFX.play('zap')},
 rul(b){return b.ut>0&&b.k==='rapier'&&!b.dead},
@@ -3147,6 +3163,7 @@ Skills.def('rapier',{aiWant:function(b,d){return d<300&&d>80}});
 Skills.def('rapier',{move:function(b,o,dt){this.rapStep(b,o,dt)}});
 Kits.addPair('hit',10,'rpHit');
 /* ----- NetSync (LAN): điểm yếu đổi hướng + nhát lướt ult do chủ Rapier quyết định ----- */
+NetSync.def('rp.strike',function(r,o,nx,ny,imp,wk,dash){if(!r||!o||r.dead||o.dead)return;r.ps=o;this.wkStrike(r,o,nx,ny,imp,!!wk,!!dash)});
 NetSync.def('rp.wk',function(r,o,dir){if(!r||!o)return;(r.wp||(r.wp=new Map())).set(o,dir|0)});
 NetSync.def('rp.uhit',function(b,o,lx,ly){if(!b||!o||b.dead||o.dead)return;b.uh=1;this.am=b.dm>0?2:1;const v=this.hurt(o,4,b);this.am=1;
  this.pop(o.x,o.y-o.r-6,v===false?'Né!':Math.round(v),'#c9d8ff');this.ring(o.x,o.y,o.r*2.4,0xc9d8ff);this.spark(o.x,o.y,0xdfe8ff,8);SFX.play('tick');this.cameras.main.shake(70,.003);
@@ -3381,8 +3398,9 @@ ifIgnite(t,own){if(!t||t.dead||t.air||!own)return;const s=Status.get(t,'ifburn')
 /* Long phạt: gắn / cộng Ấn hoả chủng lên kẻ địch t. n=0 chỉ hiện vòng ấn (nhận sát thương từ Inferno); đủ sealMax thì nổ */
 ifSeal(t,own,n){if(!t||t.dead||t.air||!own||t.team===own.team)return;
  let s=t.ifs;if(!s||!s.own||s.own.dead)s=t.ifs={n:0,own,t0:this.tt};
- if(n<=0)return;s.n+=n;s.t0=this.tt;if(s.n>=IFD.sealMax)this.ifBoom(t,s)},
-ifBoom(t,s){const own=s.own;s.n=Math.max(0,s.n-IFD.sealMax);
+ if(n<=0)return;s.n+=n;s.t0=this.tt;
+ if(s.n>=IFD.sealMax){if(this.lanS()&&!this.nsIn){if(NetSync.owns(this,own))NetSync.emit(this,own,'if.boom',t,own,Math.max(0,s.n-IFD.sealMax))/* LAN: chỉ chủ Inferno quyết định nổ (60 sát thương áp thẳng ở cả hai máy, số ấn dư lấy theo chủ) → không còn nổ đôi / giật ngược HP */}else this.ifBoom(t,s)}},
+ifBoom(t,s,rem){const own=s.own;s.n=rem===undefined?Math.max(0,s.n-IFD.sealMax):rem;
  this.ring(t.x,t.y,IFD.boomR,0xff7a1a);this.ring(t.x,t.y,IFD.boomR*.55,0xffe08a);this.spark(t.x,t.y,0xff8a2a,18);this.cameras.main.shake(200,.01);
  this.ifx.push({t:'boom',x:t.x,y:t.y,age:0,dur:.55});
  const r=this.hurtAs(t,IFD.boom,own,0);
@@ -3456,6 +3474,7 @@ ifDragon(g,b,fy,r,al,front){if(!(b.ut>0&&b.air))return;
 airLift(b){if(!(b.ut>0))return undefined;const el=IFD.dragonT-b.ut;return IFD.lift*Math.max(0,Math.min(1,el/.35,b.ut/.35))}
 }})()});
 
+NetSync.hook('ifClaw',b=>b);/* LAN: chỉ chủ Inferno quyết định trúng Vuốt đỏ rực (20 sát thương + 10 ấn) */
 NetSync.def('fb.hit',function(id,own,o,px,py,vx,vy,ice,dm,sd,ul,ib){const p=NetSync.byId(this.fb,id);if(p)p.l=0;if(!own||!o||o.dead)return;
  this.noRg=ul|0;this.am=own.dm>0?2:1;const fr=this.hurt(o,dm,own);this.am=1;this.noRg=0;
  if(fr!==false){if(!ib){o.vx+=vx*.25;o.vy+=vy*.25}
@@ -3463,7 +3482,8 @@ NetSync.def('fb.hit',function(id,own,o,px,py,vx,vy,ice,dm,sd,ul,ib){const p=NetS
  this.spark(px,py,ice?0x9fdcff:0xff8a2a,ib?8:16);if(!ib)this.cameras.main.shake(120,.006)});
 /* ----- Kỹ năng / ult (Skills.def) ----- */
 Skills.def('lua',{
-  cast:function(b,o,dir,pt,d,k){const a=(pt&&pt.aim)?Math.atan2(dir.y,dir.x):Math.atan2(o.y-b.y,o.x-b.x);this.ifClaw(b,a)},
+  lanPre:function(b,pt){if(pt&&(pt.aim||Number.isFinite(pt.ang)))return undefined;const o=this.foe(b);if(!o||o===b)return undefined;return Object.assign({},pt,{ang:+Math.atan2(o.y-b.y,o.x-b.x).toFixed(4)})},
+  cast:function(b,o,dir,pt,d,k){const a=(pt&&Number.isFinite(pt.ang))?pt.ang:(pt&&pt.aim)?Math.atan2(dir.y,dir.x):Math.atan2(o.y-b.y,o.x-b.x);this.ifClaw(b,a)},
   ult:function(b,o,cm,u,k){this.clrSt(b);b.ut=IFD.dragonT;b.air=1;b.ifgt=.3;b.ifpx=undefined;
    this.ring(b.x,b.y,110,0xff7a1a);this.ring(b.x,b.y,60,0xffd45a);this.spark(b.x,b.y,0xff7a1a,22);cm.shake(260,.012);this.pop(b.x,b.y-b.r-34,'RỒNG!','#ffb066')},
   endUlt:function(b){b.air=0;b.ifpx=undefined;this.ring(b.x,b.y,90,0xff7a1a);this.spark(b.x,b.y,0xffd45a,16);this.cameras.main.shake(160,.008)},
@@ -3620,7 +3640,8 @@ NetSync.def('frb.hit',function(b,q,d){if(!b||!q||q.dead)return;
   for(let i=0;i<3;i++){const a=b.fra+(Math.random()-.5)*1.6;this.pp({x:q.x,y:q.y,vx:Math.cos(a)*(120+Math.random()*120),vy:Math.sin(a)*(120+Math.random()*120),l:.4,l0:.4,s:3+Math.random()*2.5,c:i%2?0xffffff:0xbfeaff})}}});
 /* ----- Kỹ năng / ult (Skills.def) ----- */
 Skills.def('frostbite',{
-  cast:function(b,o,dir,pt,d,k){const a=(pt&&pt.aim)?Math.atan2(dir.y,dir.x):Math.atan2(o.y-b.y,o.x-b.x);
+  lanPre:function(b,pt){if(pt&&(pt.aim||Number.isFinite(pt.ang)))return undefined;const o=this.foe(b);if(!o||o===b)return undefined;return Object.assign({},pt,{ang:+Math.atan2(o.y-b.y,o.x-b.x).toFixed(4)})},
+  cast:function(b,o,dir,pt,d,k){const a=(pt&&Number.isFinite(pt.ang))?pt.ang:(pt&&pt.aim)?Math.atan2(dir.y,dir.x):Math.atan2(o.y-b.y,o.x-b.x);
    b.frc=FBT.ch;b.fra=a;b.frh=0;b.frl=FBT.len;b.vx=b.vy=0;this.ring(b.x,b.y,60,0x9fdcff);this.ring(b.x,b.y,100,0xffffff);this.spark(b.x,b.y,0xdff6ff,10);
    for(let i=0;i<10;i++){const q=a+(i-4.5)*.22;this.pp({x:b.x+Math.cos(q)*b.r,y:b.y+Math.sin(q)*b.r,vx:Math.cos(q)*300,vy:Math.sin(q)*300,l:.45,l0:.45,s:3.5,c:i%2?0xffffff:0x9fdcff})}},
   ult:function(b,o,cm,u,k){b.ut=FBT.ult;this.ring(b.x,b.y,120,0xdff6ff);this.ring(b.x,b.y,S/2,0x9fdcff);this.spark(b.x,b.y,0xdff6ff,24);cm.flash(200,200,235,255);cm.shake(220,.008);
@@ -3670,8 +3691,8 @@ ecTick(b,dt){this.ecInit(b);b.ecT+=dt;b.ecA-=dt;if(b.ecA<=0){b.ecA=ECDT;this.ecP
 ecAddF(o){const cap=this.pcap&&this.pcap<150?60:120;if(this.ecf.length<cap)this.ecf.push(o)},
 
 /* ---------- Passive: Vòng Vang ---------- */
-ecMark(a,t,d){if(this.ecIn||!(d>0)||t.dead||t.team===a.team||this.ph!=='fight')return;let n=0,m=0;for(const r of this.ecr){if(r.own===a)n++;if(r.t===t)m++}if(n>=ECRMAX)return;
- this.ecr.push(NetSync.reg(this,{own:a,t,d:d*ECRK,l:ECRT,l0:ECRT,ul:this.noRg?1:0,i:m},a));SFX.play('echo',.5);this.ring(t.x,t.y,t.r*2.2,ECC)},
+ecMark(a,t,d,ul){if(this.ecIn||!(d>0)||t.dead||t.team===a.team||this.ph!=='fight')return;let n=0,m=0;for(const r of this.ecr){if(r.own===a)n++;if(r.t===t)m++}if(n>=ECRMAX)return;
+ this.ecr.push(NetSync.reg(this,{own:a,t,d:d*ECRK,l:ECRT,l0:ECRT,ul:ul?1:0,i:m},a));SFX.play('echo',.5);this.ring(t.x,t.y,t.r*2.2,ECC)},
 ecBoom(r){const t=r.t,a=r.own,n0=this.noRg,a0=this.am;this.ecIn=1;if(r.ul)this.noRg=1;this.am=1;const x=this.hurt(t,r.d,a);this.noRg=n0;this.am=a0;this.ecIn=0;
  this.ecAddF({k:'burst',x:t.x,y:t.y,l:.45,l0:.45,R:t.r*2.8,c:ECC2});SFX.play('echo',.8);
  if(x!==false){this.pop(t.x,t.y-t.r-14,Math.round(x)+' VANG','#9ff3ff');this.spark(t.x,t.y,ECC,10)}},
@@ -3772,7 +3793,8 @@ ecAimFx(g,b,A,ax,ay){const p={x:b.x+ax*(b.r+10),y:b.y+ay*(b.r+10),vx:ax*ECWS,vy:
   if(i%3!==2){g.lineStyle(2.5,p.b?ECG:ECC2,.75).lineBetween(px,py,p.x,p.y)}px=p.x;py=p.y}}
 }})()});
 /* đăng ký vào các sổ: Combat (bị động), Skills (chủ động/ult), World (lớp vẽ dưới bóng) */
-Combat.kit('echo',{onDeal:(sc,src,t,d)=>sc.ecMark(src,t,d)});
+NetSync.hook('ecMark',(a,t,d,ul)=>a);/* LAN: chỉ máy chủ Echo tạo vòng vang rồi gửi sang → nid ecr luôn khớp, ec.boom không trượt */
+Combat.kit('echo',{onDeal:(sc,src,t,d)=>sc.ecMark(src,t,d,sc.noRg?1:0)});
 Skills.def('echo',{
  cast:function(b,o,dir,pt,d,k){this.ecCast(b,dir)},
  ult:function(b,o,cm,u,k){this.ecUlt(b)},
@@ -3841,12 +3863,11 @@ jgShock(b){const x=b.jbx,y=b.jby;this.jgAddF({k:'pulse',x,y,R:78,l:.4,l0:.4});th
   const r=this.hurt(q,5,b);if(r!==false){const n=d||1,kk=this.kf(q);q.vx+=dx/n*280*kk;q.vy+=dy/n*280*kk}}},
 /* càn quét vật triệu hồi/bẫy của đối thủ khi có Đà ≥65% hoặc đang ult */
 jgCrush(b,dt){if(b.jcr>0){b.jcr-=dt;return}
+ if(this.lanS()&&!NetSync.owns(this,b))return;/* LAN: chỉ chủ Juggernaut xét cán nát rồi gửi jg.crush → hai máy hủy cùng 1 vật, cùng thời điểm (hộp/hoa/hồn không còn nổ lệch) */
  for(const d of Summons.ALL){const A=this[d.arr];if(!A||d.nocrush)continue;
-  for(const e of A){if(!d.live(e)||e.own.team===b.team)continue;
+  for(let i=0;i<A.length;i++){const e=A[i];if(!d.live(e)||e.own.team===b.team)continue;
    for(const q of d.pts(e)){if(Math.hypot(q.x-b.x,q.y-b.y)>b.r+16)continue;
-    Summons.kill(e);
-    b.jsb=Math.min(.3,b.jsb+.04);b.vx*=1.03;b.vy*=1.03;b.jcr=.12;
-    this.jgAddF({k:'pulse',x:q.x,y:q.y,R:34,l:.3,l0:.3});this.spark(q.x,q.y,JGC,8);this.pop(q.x,q.y-14,'CÁN NÁT','#ffb061');SFX.play('hit',.7);return}}}},
+    b.jcr=.12;NetSync.emit(this,b,'jg.crush',b,d.arr,typeof e.nid==='number'?e.nid:-1,i,q.x,q.y);return}}}},
 
 /* ---------- Húc Ủi Phá Trận: kẹp và ủi lùi đối thủ theo mũi ---------- */
 jgDash(b,dt){/* vận tốc lao do Motion.dash (keep:true — va chạm bóng/vật cản không huỷ) điều khiển; chết/choáng hoặc bị ngắt ngoài thì kết thúc lao */
@@ -3937,6 +3958,10 @@ Skills.def('jugg',{onWallBump:function(b,v){this.jgBump(b,v)}});
 /* ----- NetSync (LAN): chủ Juggernaut quyết định kẹp mũi, Chấn Động Nặng, sóng chấn bật tường ----- */
 NetSync.def('jg.clamp',function(b,q,full){if(!b||!q||q.dead)return;const am0=this.am;this.am=b.dm>0?2:1;const r=this.hurt(q,full?17:12,b);this.am=am0;
    if(r!==false){b.jc=q;this.pop(q.x,q.y-q.r-6,Math.round(r)+'!','#ffb061');this.spark(q.x,q.y,JGC,10);SFX.play('hit',1.1)}});
+NetSync.def('jg.crush',function(b,arr,nid,idx,x,y){if(!b||!Number.isFinite(x)||!Number.isFinite(y))return;const A=this[arr];if(!A)return;
+ const e=nid>=0?(this.nsMap&&this.nsMap.get(nid)):A[idx];if(e&&typeof e==='object')Summons.kill(e);
+ b.jsb=Math.min(.3,(b.jsb||0)+.04);b.vx*=1.03;b.vy*=1.03;b.jcr=.12;
+ this.jgAddF({k:'pulse',x,y,R:34,l:.3,l0:.3});this.spark(x,y,JGC,8);this.pop(x,y-14,'CÁN NÁT','#ffb061');SFX.play('hit',.7)});
 NetSync.hook('jgQuake',b=>b);
 NetSync.hook('jgShock',b=>b);
 </script>
@@ -4012,7 +4037,8 @@ lcHit(b,q,d){const r=this.hurt(q,d,b);
 /* sát thương xuyên mọi hiệu ứng giảm sát thương (cờ dmgPierce đọc trong Combat.damage) */
 lcPierce(q,d,src){this.dmgPierce=1;try{return this.hurt(q,d,src)}finally{this.dmgPierce=0}},
 /* Thiên Thương: nhặt mọi địch trên đường lao, cuốn về phía trước tới khi chạm tường/cột */
-lcUltSweep(b){const ux=b.ldx,uy=b.ldy,px=-uy,py=ux,x0=b.lpx,y0=b.lpy,ex=b.x-x0,ey=b.y-y0,L2=ex*ex+ey*ey||1;
+lcUltSweep(b){if(this.lan&&b===this.pb&&b.lcr&&b.lcr.length)this.lan.hold=Math.max(this.lan.hold||0,performance.now()+160);/* LAN: đang kéo nạn nhân suốt pha lao (>220ms) → giữ khoá nội suy */
+ const ux=b.ldx,uy=b.ldy,px=-uy,py=ux,x0=b.lpx,y0=b.lpy,ex=b.x-x0,ey=b.y-y0,L2=ex*ex+ey*ey||1;
  for(const q of this.bl){if(!NetSync.owns(this,b)||q===b||q.dead||q.team===b.team||q.air||q.gh>0||q.sh>0||b.ldh.includes(q))continue;
   const t=cl(((q.x-x0)*ex+(q.y-y0)*ey)/L2,0,1),mn=b.r+q.r;if(Math.hypot(q.x-(x0+ex*t),q.y-(y0+ey*t))>mn)continue;
   NetSync.emit(this,b,'lc.ult',b,q,cl((q.x-b.x)*px+(q.y-b.y)*py,-mn,mn))}
@@ -4037,7 +4063,10 @@ lcFin(b){const ult=b.lu;b.ldp=0;b.lfin=0;
   if(pinned){const cm=this.cameras.main;cm.shake(320,.018);cm.flash(100,255,190,120);this.fz=.08;SFX.play('hit',1.5)}}},
 
 /* ---------- Đóng Đinh: bị đâm rồi đập Tường/Cột trong 0,6s (mẫu vkHit của kits/vector) ---------- */
-lcPin(q){const k=q.lk;if(!k)return;q.lk=null;q.lmk=0;const s=k.src;
+lcPin(q){const k=q.lk;if(!k)return;
+ if(this.lanS()){if(NetSync.owns(this,q)){q.lk=null;q.lmk=0;NetSync.emit(this,q,'lc.pin',q,k.src)}return}/* LAN: máy của nạn nhân quyết định Đóng Đinh (không bị L.op kéo khỏi tường trước khi kịp xét) */
+ q.lk=null;q.lmk=0;this.lcPinDo(q,k.src)},
+lcPinDo(q,s){q.lk=null;q.lmk=0;
  const am0=this.am;this.am=s&&s.dm>0?2:1;const r=this.hurt(q,12,s);this.am=am0;
  if(r===false)return;
  const ok=this.addSt(q,'lstun',1.0,s);
@@ -4193,7 +4222,7 @@ NetSync.def('lc.ult',function(b,q,lat){if(!b||!q||q.dead)return;const ux=b.ldx,u
   if(r===false){this.pop(q.x,q.y-q.r-6,'Né!','#c9a6ff');return}
   b.lcr.push({q,lat});Motion.clear(q);
   this.lcAddF({k:'burst',x:q.x,y:q.y,R:q.r*3.4,a:Math.atan2(uy,ux),l:.45,l0:.45});this.pop(q.x,q.y-q.r-6,Math.round(r)+'!','#8fd6ff');this.spark(q.x,q.y,LCC,14);this.ring(q.x,q.y,q.r*2.6,LCC2);SFX.play('hit',1.2)});
-NetSync.hook('lcPin',q=>q.lk?q.lk.src:q);
+NetSync.def('lc.pin',function(q,s){if(!q||q.dead)return;this.lcPinDo(q,s)});
 </script>
 <script data-module="kits/celestial">
 /* ▸ MODULE kits/celestial — Kit Celestial: Song Tinh Hộ Vệ + Dấu Ánh Sao (bị động), Điểm Tinh Tú + Tia Chòm Sao (chủ động), Mưa Thiên Thạch + sập chòm sao (ult) */
@@ -4302,12 +4331,13 @@ clImpact(m){const own=m.own,pn=this.noRg;let hit=0;
  this.clAdd({k:'imp',x:m.x,y:m.y,R:m.R,l:.5,l0:.5});this.clAdd({k:'crater',x:m.x,y:m.y,R:m.R,ph:Math.random()*6,l:1.3,l0:1.3});
  this.clSpk(m.x,m.y,0xffb25a,7,260,.5);this.clSpk(m.x,m.y,CLG,4,200,.5);if(hit)this.cameras.main.shake(70,.004);SFX.play('meteor')},
 /* tia của chòm sao co sập vào tâm; trả false nếu không có tia nào */
-clCollapse(b){const P=this.clp.filter(p=>p.own===b&&p.l>0).sort((a,c)=>a.born-c.born);if(P.length<2)return false;
+clCollapse(b){const P=this.clp.filter(p=>p.own===b&&p.l>0).sort((a,c)=>a.born-c.born);if(P.length<2){b.nsc=(b.nsc|0)+1;return false}/* LAN: vẫn tiêu 1 slot nid để hai máy không lệch bộ đếm khi 1 điểm tinh tú vừa hết hạn sớm 1 frame */
  let cx=0,cy=0;for(const p of P){cx+=p.x;cy+=p.y}cx/=P.length;cy/=P.length;
  this.clb.push(NetSync.reg(this,{own:b,C:{x:cx,y:cy},pts:P.map(p=>({x:p.x,y:p.y})),t:0,T:.55,R:P.length>2?125:100,done:0},b));
  for(const p of P){p.l=0;p.gone=1;this.clSpk(p.x,p.y,CLG,8,150,.5)}
  this.pop(cx,cy-26,'SẬP CHÒM SAO!','#bcd4ff');return true},
-clDetonate(c){const own=c.own,pn=this.noRg,C=c.C;
+clDetonate(c){if(!c)return;/* LAN: clb chưa tồn tại ở máy này (lệch điểm tinh tú) → bỏ qua thay vì ném lỗi */
+ const own=c.own,pn=this.noRg,C=c.C;
  if(!own.dead){this.noRg=1;
   for(const q of this.bl){if(q.team===own.team||q.dead)continue;const dx=q.x-C.x,dy=q.y-C.y,d=Math.hypot(dx,dy);if(d>c.R+q.r)continue;
    const r=this.hurt(q,26,own);if(r===false)continue;this.pop(q.x,q.y-q.r-10,Math.round(r)+'!','#ffd86b');this.addSt(q,'stun',1.4,own);
@@ -4613,7 +4643,7 @@ fcRealm(b){for(const q of this.bl){if(q.dead||q.team===b.team)continue;const d=M
 fcCast(b,o,dir,pt){this.fcInit(b);
  const cost=Math.max(0,Math.min(b.hp-1,b.hp*FCCOST));/* tự đốt máu nhưng không bao giờ tự sát (luôn giữ ≥ 1 HP) */
  if(cost>0){Combat.raw(b,cost,1);this.pop(b.x,b.y-b.r-10,'-'+Math.round(cost),'#ff3355')}
- const a=(pt&&pt.aim)?Math.atan2(dir.y,dir.x):Math.atan2(o.y-b.y,o.x-b.x);
+ const a=(pt&&Number.isFinite(pt.ang))?pt.ang:(pt&&pt.aim)?Math.atan2(dir.y,dir.x):Math.atan2(o.y-b.y,o.x-b.x);
  this.fcl.push(NetSync.reg(this,{x:b.x,y:b.y,vx:Math.cos(a)*FCSPD,vy:Math.sin(a)*FCSPD,l:FCRNG,own:b},b));
  this.ring(b.x,b.y,b.r*2.6,FCC2);this.spark(b.x,b.y,FCC,10)},
 fcStep(dt,fight){
@@ -4713,6 +4743,7 @@ Combat.kit('fiend',{
  onLanded:(sc,a,b)=>{const s=Status.get(b,'bloodpact');if(s&&s.src===a)sc.fcDetonate(a,b)}});
 /* ----- Kỹ năng / ult (Skills.def) ----- */
 Skills.def('fiend',{
+  lanPre:function(b,pt){if(pt&&(pt.aim||Number.isFinite(pt.ang)))return undefined;const o=this.foe(b);if(!o||o===b)return undefined;return Object.assign({},pt,{ang:+Math.atan2(o.y-b.y,o.x-b.x).toFixed(4)})},
   cast:function(b,o,dir,pt,d,k){this.fcCast(b,o,dir,pt)},
   ult:function(b,o,cm,u,k){this.fcUlt(b)},
   endUlt:function(b){this.fcEnd(b)},
@@ -5057,7 +5088,7 @@ trainUI(){this.pracInit()},
 start(){this.m22=false;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.newRound()},
 start2(){this.m22=true;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.newRound()},
 newRound(){
- if(this.lan){this.lan.hits=[];this.lan.rhit=null;this.lan.hold=0;this.lan.nitOn=false}this.lanHitT=0;this.lanQ=[];this.nsMap=new Map();this._nsg=0;
+ if(this.lan){this.lan.hits=[];this.lan.rhit=null;this.lan.rq=[];this.lan.utT=0;this.lan.castT=0;this.lan.hold=0;this.lan.nitOn=false}this.lanHitT=0;this.lanQ=[];this.nsMap=new Map();this._nsg=0;
  this.setMode(false);this.kill(this.sui);this.sui=[];this.psy=0;this.round++;let seed=0;
  if(this.lanGs()&&this.lan.am){this.ar=this.lan.am.ar;this.mod=this.lan.am.mod;seed=this.lan.am.seed}
  else{seed=(Math.random()*0xffffffff)>>>0;RNG.free();this.ar=rnd(ARS);this.mod=rnd(MODS)}
@@ -5430,7 +5461,7 @@ const isK=k=>typeof k==='string'&&KEYS.includes(k);
 const ai=(a,i)=>Number.isInteger(i)&&i>=0&&i<a.length;
 const okP=(L,m)=>{if(!Number.isInteger(m.q)||m.q<=0||m.q<=(L.prq|0))return false;L.prq=m.q;return true};/* kênh nhanh vị trí 'p': bộ đếm riêng, không dùng chung L.q/L.rq với gói 's' */
 /* Đồng bộ stack/tài nguyên riêng của kit qua gói 's' (nối sau 17 số chuẩn). l=[[khoá,số lẻ]], init=hàm khởi tạo, tol=ngưỡng sai lệch số lẻ mới ghi đè (số nguyên: ghi khi khác và ổn định 2 gói liên tiếp để gói cũ không kéo lùi) */
-const LSY={cubic:{init:'cbInit',l:[['cs',0]]},celest:{init:'clInit',l:[['cst',0],['cct',1]]},jugg:{init:'jgInit',l:[['jm',1]]},lancer:{init:'lcInit',l:[['lm',1]]},vector:{init:null,l:[['vs',0]]},forge:{init:'fmInit',l:[['fmh',1],['fmp',0]]}};
+const LSY={cubic:{init:'cbInit',l:[['cs',0]]},celest:{init:'clInit',l:[['cst',0],['cct',1,1.5]]},jugg:{init:'jgInit',l:[['jm',1]]},lancer:{init:'lcInit',l:[['lm',1]]},vector:{init:null,l:[['vs',0]]},forge:{init:'fmInit',l:[['fmh',1],['fmp',0]]}};
 const okQ=(L,m)=>{if(m.q===undefined)return true;if(!Number.isInteger(m.q)||m.q<=0||m.q<=(L.rq|0))return false;L.rq=m.q;return true};
 const MSG={'peer-unavailable':'Không tìm thấy phòng — kiểm tra lại mã.',
  timeout:'Không nối được với host (mạng di động/tường lửa có thể chặn). Thử cùng wifi/hotspot, hoặc kiểm tra TURN.',
@@ -5464,7 +5495,7 @@ lanInstall(){const L=this.lan,P=Object.getPrototypeOf(this);L.t0=L.ts=0;this.lan
   if(n==='cast'&&this.lanD===0&&a[0]===this.pb&&this.ph==='fight'){const fp=Skills.call(this,a[0].k,'lanPre',a[0],a[2]);if(fp!==undefined)a[2]=fp}
   this.lanD++;let res;try{res=f.apply(this,a)}finally{this.lanD--}
   if(res&&this.lanD===0&&a[0]===this.pb&&this.ph==='fight'){const b0=a[0],m={t:'in'};
-   if(n==='cast'){let pt=a[2];const p2=Skills.call(this,b0.k,'lanPt',b0,pt);if(p2!==undefined)pt=p2;m.cast={dir:a[1],pt}}
+   if(n==='cast'){L.castT=performance.now();let pt=a[2];const p2=Skills.call(this,b0.k,'lanPt',b0,pt);if(p2!==undefined)pt=p2;m.cast={dir:a[1],pt}}
    else{m.ult=1;L.utT=performance.now();const x=Skills.call(this,b0.k,'lanUlt',b0);if(x)Object.assign(m,x)}
    this.lanSend(m)}
   return res}}},
@@ -5481,22 +5512,24 @@ lanPos(m){const F=Number.isFinite;if(!m||this.ph!=='fight'||!this.en||this.en.de
 lanOpp(m){const L=this.lan,o=this.en;if(!L||!o||this.ph!=='fight'||o.dead||!Array.isArray(m.p)||m.p.length<4||!m.p.every(Number.isFinite))return;if(m.r!==undefined&&m.r!==this.round)return;L.op={x:m.p[0],y:m.p[1],vx:m.p[2],vy:m.p[3],t:performance.now()}},
 lanCapBegin(a,b){if(!this.lanS()||this.bl.length!==2||a.team===b.team)return null;return this.lanCap=[]},
 lanCapEnd(cap,a,b){this.lanCap=null;const L=this.lan;if(!cap||!L)return;
- let me=0,op=0,nl=0;for(const c of cap){if(c.nl)nl=1;if(c.t===this.pb)me+=c.d;else if(c.t===this.en)op+=c.d}
- if(me<=0&&op<=0)return;
- const t=performance.now(),rec={t,me,op,nl,id:(L.hid=(L.hid|0)+1),done:0},r0=this.round;(L.hits=L.hits||[]).push(rec);if(L.hits.length>8)L.hits.shift();
- const rh=L.rhit;
- if(rh&&!rh.used&&t-rh.t<450){rh.used=1;rec.done=1;this.lanSettle(rec,rh.m);this.lanSend({t:'hit',re:1,id:rh.m.id,r:r0,me,op,nl})}
- else{this.lanSend({t:'hit',id:rec.id,r:r0,me,op,nl});setTimeout(()=>{if(this.lan===L&&!rec.done&&this.round===r0&&this.ph==='fight'){rec.done=1;this.lanApply(rec.me,rec.op,rec.nl)}},900)}},
+ let me=0,op=0,nl=0,dm=0,dO=0;for(const c of cap){if(c.nl)nl=1;if(c.t===this.pb){me+=c.d;if(c.dg)dm=1}else if(c.t===this.en){op+=c.d;if(c.dg)dO=1}}
+ if(me<=0&&op<=0&&!dm&&!dO)return;
+ const t=performance.now(),f=+(+this.ft||0).toFixed(2),rec={t,f,me,op,nl,dm,dO,id:(L.hid=(L.hid|0)+1),done:0},r0=this.round;(L.hits=L.hits||[]).push(rec);if(L.hits.length>8)L.hits.shift();
+ /* ghép với va chạm của đối phương đang chờ: chọn cái gần nhất theo thời gian trận (ft), không lấy bừa cái đầu tiên trong 450ms */
+ let rh=null,bd=9;for(const q of (L.rq||[])){if(q.used||t-q.t>=450)continue;const d=(q.m.f===undefined)?.2:Math.abs(q.m.f-f);if(d<=.3&&d<bd){bd=d;rh=q}}
+ if(rh){rh.used=1;rec.done=1;this.lanSettle(rec,rh.m);this.lanSend({t:'hit',re:1,id:rh.m.id,r:r0,me,op,nl,dm,dO})}
+ else{this.lanSend({t:'hit',id:rec.id,r:r0,me,op,nl,dm,dO,f});setTimeout(()=>{if(this.lan===L&&!rec.done&&this.round===r0&&this.ph==='fight'){rec.done=1;this.lanApply(rec.me,rec.op,rec.nl)}},900)}},
 lanDmg(b,d,nl){if(!b||b.dead||!Number.isFinite(d)||d<=0)return;Combat.raw(b,d,nl);this.lanHitT=performance.now()},
 lanApply(me,op,nl){this.lanDmg(this.pb,me,nl);this.lanDmg(this.en,op,nl)},
-lanSettle(rec,m){this.lanApply((rec.me+m.op)/2,(rec.op+m.me)/2,rec.nl||m.nl)},
+lanSettle(rec,m){/* bóng nào do máy nào điều khiển thì máy đó quyết định né: nếu chủ bóng né → 0; nếu chỉ bên kia tưởng né → lấy số của chủ bóng, không chia đôi */
+ const toPb=rec.dm?0:(m.dO?rec.me:(rec.me+m.op)/2),toEn=m.dm?0:(rec.dO?m.me:(rec.op+m.me)/2);this.lanApply(toPb,toEn,rec.nl||m.nl)},
 lanHit(m){const L=this.lan;if(!L||!m||this.ph!=='fight'||!Number.isFinite(m.id)||!Number.isFinite(m.me)||!Number.isFinite(m.op))return;if(m.r!==undefined&&m.r!==this.round)return;
- const k=v=>Math.max(0,Math.min(200,v)),mm={id:m.id,me:k(m.me),op:k(m.op),nl:!!m.nl},t=performance.now(),hs=L.hits||[],r0=this.round;
+ const k=v=>Math.max(0,Math.min(200,v)),mm={id:m.id,me:k(m.me),op:k(m.op),nl:!!m.nl,dm:!!m.dm,dO:!!m.dO,f:Number.isFinite(m.f)?m.f:undefined},t=performance.now(),hs=L.hits||[],r0=this.round;
  if(m.re){const rec=hs.find(h=>h.id===m.id);if(!rec||rec.done)return;rec.done=1;this.lanSettle(rec,mm);return}
- const rec=[...hs].reverse().find(h=>!h.done&&t-h.t<900);
- if(rec){rec.done=1;this.lanSettle(rec,mm);this.lanSend({t:'hit',re:1,id:m.id,r:r0,me:rec.me,op:rec.op,nl:rec.nl});return}
- const rh=L.rhit={t,m:mm,used:0};
- setTimeout(()=>{if(this.lan===L&&!rh.used&&this.round===r0&&this.ph==='fight'){rh.used=1;this.lanApply(mm.op,mm.me,mm.nl)}},450)},
+ let rec=null,bd=9;for(const h of hs){if(h.done||t-h.t>=900)continue;const d=(mm.f===undefined||h.f===undefined)?.2:Math.abs(mm.f-h.f);if(d<=.3&&d<bd){bd=d;rec=h}}/* chọn va chạm gần nhất theo ft thay vì cái mới nhất */
+ if(rec){rec.done=1;this.lanSettle(rec,mm);this.lanSend({t:'hit',re:1,id:m.id,r:r0,me:rec.me,op:rec.op,nl:rec.nl,dm:rec.dm,dO:rec.dO});return}
+ const rh={t,m:mm,used:0};(L.rq=L.rq||[]).push(rh);if(L.rq.length>8)L.rq.shift();
+ setTimeout(()=>{if(this.lan===L&&!rh.used&&this.round===r0&&this.ph==='fight'){rh.used=1;this.lanApply(mm.op,mm.me,mm.nl);this.lanSend({t:'hit',re:1,id:mm.id,r:r0,me:mm.op,op:mm.me,nl:mm.nl,dm:mm.dO,dO:mm.dm})/* báo bên gửi chốt rec.done, không trừ máu lần 2 ở mốc 900ms */}},450)},
 /* Đẩy/hút do chiêu (Motion.dir): BÊN ĐÁNH quyết định trúng. Nạn nhân là bóng đối phương (this.en): áp dụng cục bộ để thấy ngay + gửi gói 'mo' (kênh tin cậy) + khoá lanOpp ~250ms
    để toạ độ cũ của nạn nhân không kéo ngược. Nạn nhân là bóng của mình (this.pb): bỏ qua lần xét trúng cục bộ, chờ gói 'mo' từ đối phương (tránh nhân đôi lực). */
 lanMo(b,k,p,o){const L=this.lan;if(!L||!L.sync||this.lanMoIn||this.ph!=='fight'||!o||!o.src||o.src===b||o.src.team===b.team)return false;
@@ -5523,7 +5556,15 @@ lanTick(){const L=this.lan,t=performance.now();
   this.lanSend({t:'s',r:this.round,ft:+this.ft.toFixed(3),b:this.bl.map(b=>{const n=(v,d)=>+((+v||0).toFixed(d));const a=[n(b.x,1),n(b.y,1),n(b.vx,1),n(b.vy,1),n(b.hp,2),n(b.rg,2),n(b.nit,2),b.dead?1:0,b.rv?1:0,n(b.acd,2),n(b.ut,2),n(b.sh,2),n(b.gh,2),n(b.dm,2),n(b.pw,2),n(b.ss,2),n(b.tc,2)];
     if(b.k==='hexsword'&&b.hxs&&b.hxs.length===6)for(const v of b.hxs)a.push(v|0);/* 6 stack kiếm Hexsword (q[17..22]) */
     const sy=LSY[b.k];if(sy&&sy.l.every(e=>b[e[0]]!==undefined))for(const e of sy.l)a.push(n(b[e[0]],e[1]));/* stack riêng của kit (cs, cst/cct, jm, lm, vs, fmh/fmp) */
-    return a})},true)}},
+    return a}),st:this.bl.map(b=>this.lanStPack(b))},true)}},
+/* LAN: đồng bộ trạng thái b.st (độc, giật điện, đốt, choáng, chậm…) — Host là nguồn đúng, Guest chỉ sửa khi lệch >0,35s hoặc thiếu/thừa (trạng thái vừa gắn <0,6s ở máy mình được giữ để không giật) */
+lanStPack(b){const o=[];if(!b||b.dead||!b.st)return o;const K=['n','dmg','dps','acc','spd','tick'];for(const id in b.st){const s=b.st[id];if(!s||!(s.t>0)||!Status.DEFS[id])continue;const e=[id,+s.t.toFixed(2),this.bl.indexOf(s.src)];for(const k of K)e.push(typeof s[k]==='number'?+s[k].toFixed(2):null);o.push(e)}return o},
+lanStApply(b,list){if(!b||b.dead||!Array.isArray(list))return;if(!b.st)b.st={};const K=['n','dmg','dps','acc','spd','tick'],seen={};
+ for(const e of list){if(!Array.isArray(e)||typeof e[0]!=='string'||!Status.DEFS[e[0]]||!Number.isFinite(e[1]))continue;const id=e[0];seen[id]=1;const cur=b.st[id];
+  if(cur&&cur.t>0&&Math.abs(cur.t-e[1])<=.35)continue;
+  const s=(cur&&cur.t>0)?cur:(b.st[id]={t:0,tk:Status.DEFS[id].tick||0,src:null,ul:0});s.t=e[1];s.at=this.tt;
+  if(e[2]>=0&&this.bl[e[2]])s.src=this.bl[e[2]];K.forEach((k,i)=>{const v=e[3+i];if(typeof v==='number')s[k]=v})}
+ for(const id in b.st){const s=b.st[id];if(!seen[id]&&s&&s.t>0&&this.tt-(s.at||0)>.6)delete b.st[id]}},
 lanSyncLives(m){if(Array.isArray(m.lv)&&m.lv.length===2&&m.lv.every(Number.isFinite))this.lives={p:m.lv[1],b:m.lv[0]}},
 lanApplyEnd(m){(m.hp||[]).forEach((h,i)=>{if(this.bl[i])this.bl[i].hp=+h||0});this.end();this.lanSyncLives(m)},
 lanRematch(){const L=this.lan;if(!this.lanSH()||!L)return;
@@ -5557,27 +5598,31 @@ lanGuestData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=pe
   if(this.ph!=='fight'||this.bl.length!==2)break;
   if(Number.isFinite(m.ft)&&Math.abs(m.ft-this.ft)>.08)this.ft=m.ft;
   for(let i=0;i<2;i++){const b=this.bl[i],q=m.b[i];if(!b||!Array.isArray(q)||q.length<17||!q.every(Number.isFinite))continue;
-   if(performance.now()-(this.lanHitT||0)>800)b.hp=Math.max(0,q[4]);b.rg=q[5];b.nit=q[6];
+   const tNow=performance.now(),meUlt=b===this.pb&&tNow-(L.utT||0)<900,meCast=b===this.pb&&tNow-(L.castT||0)<450;/* gói s cũ (Host chưa nhận 'in') không được ghi đè nộ/hồi chiêu/buff vừa dùng → chặn ULT & cast đúp */
+    if(performance.now()-(this.lanHitT||0)>800)b.hp=Math.max(0,q[4]);if(!meUlt)b.rg=q[5];b.nit=q[6];
    if(!b.rv&&q[8]){b.rv=1;b.hp=Math.max(0,q[4]);/* hồi sinh: nhận HP ngay, bỏ khoá lanHitT */this.clrSt(b);this.pop(b.x,b.y-b.r-30,'ĐẶC QUYỀN TỬ THẦN!','#ff3355');this.ring(b.x,b.y,RSR*1.2,0xff3355);this.spark(b.x,b.y,0xff3355,20)}else if(q[8])b.rv=1;
    if(!b.dead&&q[7]){b.dead=1;b.hp=0;Status.clear(b);Graves.add(this,b);this.spark(b.x,b.y,T[b.k].c,24);this.pop(b.x,b.y-b.r-10,'K.O.','#ff6a6a')}
-   if(Math.abs(q[9]-b.acd)>.15)b.acd=q[9];if(Math.abs(q[10]-b.ut)>.15){
+   if(!meCast&&Math.abs(q[9]-b.acd)>.15)b.acd=q[9];if(Math.abs(q[10]-b.ut)>.15){
     if(b===this.pb){/* bóng của mình tự chạy ult cục bộ: gói s cũ (q[10]=0 gửi trước khi 'in' tới Host) không được kết thúc/ bật lại ult → tránh endUlt sớm hoặc chạy 2 lần */
      if(b.ut>0&&q[10]>0)b.ut=q[10];
      else if(b.ut>0&&q[10]<=0&&performance.now()-(L.utT||0)>900){this.endUlt(b);b.ut=0}}
-    else if(b.ut>0){/* bóng đối phương: s chỉ chỉnh/kết thúc ult đang chạy, KHÔNG tự bật ut từ 0 (gói 'in' tin cậy sẽ bật) */if(q[10]<=0)this.endUlt(b);b.ut=q[10]}}
-   if(Math.abs(q[11]-b.sh)>.12)b.sh=q[11];if(Math.abs(q[12]-b.gh)>.12)b.gh=q[12];
+    else if(b.ut>0){/* bóng đối phương: s chỉ chỉnh/kết thúc ult đang chạy, KHÔNG tự bật ut từ 0 (gói 'in' tin cậy sẽ bật) */
+     if(q[10]<=0&&b.k==='lancer'&&b.lcr&&b.lcr.length){/* Lancer đang kéo nạn nhân: để lcFin tự kết thúc (còn gắn choáng ghim tường) */}
+     else{if(q[10]<=0)this.endUlt(b);b.ut=q[10]}}}
+   if(Math.abs(q[11]-b.sh)>.12)b.sh=q[11];if(!meCast&&Math.abs(q[12]-b.gh)>.12)b.gh=q[12];
    if(Math.abs(q[13]-b.dm)>.12)b.dm=q[13];if(Math.abs(q[14]-b.pw)>.12)b.pw=q[14];
-   if(Math.abs(q[15]-b.ss)>.1)b.ss=q[15];b.tc=q[16];
-   const sy=LSY[b.k];
-   if(sy&&q.length===17+sy.l.length){if(sy.init&&this[sy.init])this[sy.init](b);const pv=b.lsyP;b.lsyP=q.slice(17);
+   if(!meCast&&Math.abs(q[15]-b.ss)>.1)b.ss=q[15];b.tc=q[16];
+    if(Array.isArray(m.st))this.lanStApply(b,m.st[i]);
+    const sy=(meCast&&(b.k==='celest'||b.k==='cubic'))?null:LSY[b.k];/* celest vừa đặt Điểm Tinh Tú: giữ cst/cct cục bộ */
+    if(sy&&q.length===17+sy.l.length){if(sy.init&&this[sy.init])this[sy.init](b);const pv=b.lsyP;b.lsyP=q.slice(17);
     sy.l.forEach((e,i)=>{const v=q[17+i],key=e[0],cur=+b[key]||0;
-     if(e[1]){if(Math.abs(v-cur)>15)b[key]=Math.max(0,Math.min(100,v))}/* số lẻ chạy liên tục: chỉ chỉnh khi lệch lớn */
+     if(e[1]){if(Math.abs(v-cur)>(e[2]||15))b[key]=Math.max(0,Math.min(100,v))}/* số lẻ chạy liên tục: chỉ chỉnh khi lệch lớn */
      else if(v!==cur&&pv&&pv[i]===v){const nv=Math.max(0,Math.min(20,v|0));
       if(b.k==='vector'&&key==='vs'){const f=Math.pow(1.05,nv-(cur|0));b.mv*=f;b.acc*=f}/* mỗi Thứ nguyên: tốc độ ×1,05 */
       b[key]=nv}})}
    if(b.k==='hexsword'&&q.length>=23){/* đồng bộ 6 stack kiếm từ Host; bóng của mình vừa nhặt kiếm (<.5s) thì giữ giá trị cục bộ để không bị kéo lùi */
     const h=q.slice(17,23).map(v=>Math.max(0,Math.min(HXMAX,v|0)));
-    if(h.reduce((x,y)=>x+y,0)<=HXMAX&&!(b===this.pb&&this.tt-(b.hxt0||-9)<.5)){this.hxInit(b);for(let i=0;i<6;i++)b.hxs[i]=h[i]}}}
+    if(h.reduce((x,y)=>x+y,0)<=HXMAX&&!meUlt&&!meCast&&!(b===this.pb&&this.tt-(b.hxt0||-9)<.5)){this.hxInit(b);for(let i=0;i<6;i++)b.hxs[i]=h[i]}}}
   break;
  /* 'end' đến khi guest còn ở banner/đếm ngược thì giữ lại, xử lý khi vào trận (không mất lượt) */
  case'end':if(!this.lanGs())break;if(m.r!==undefined&&m.r!==this.round)break;
@@ -5839,7 +5884,7 @@ NetSync.def('pin.hit',function(id,b,vx,vy,av,nrg){const p=NetSync.byId(this.pins
 Scene.mixin('skill-glue',(()=>{'use strict';return{
 /* ---------- Kỹ năng ---------- */
 hurtAs(t,d,src,noRg){return Combat.ctx(this,{noRg:noRg?1:0,am:src&&src.dm>0?2:1},()=>this.hurt(t,d,src))},/* gây sát thương của ult/kỹ năng: tự đặt cờ noRg/am rồi tự khôi phục */
-hurt(t,d,src){if(this.lanCap){const h0=t.hp,r=Combat.damage(this,t,d,src);if(r!==false){this.lanCap.push({t,d:r,nl:!!this.nlt});t.hp=h0}return r}return Combat.damage(this,t,d,src)},
+hurt(t,d,src){if(this.lanCap){const h0=t.hp,r=Combat.damage(this,t,d,src);if(r!==false){this.lanCap.push({t,d:r,nl:!!this.nlt});t.hp=h0}else this.lanCap.push({t,d:0,nl:false,dg:1});/* né/miễn nhiễm: ghi lại để chủ bóng quyết định, không bị chia đôi */return r}return Combat.damage(this,t,d,src)},
 rage(b,v){Combat.addRage(this,b,v)},
 addSt(b,id,dur,src,opt){return Status.add(this,b,id,dur,src,opt)},
 has(b,id){return Status.has(b,id)},
