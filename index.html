@@ -44,7 +44,7 @@
  kits/bolt              Kit Bolt: xung điện
  kits/portal            Kit Portal: cổng dịch chuyển
  kits/golem             Kit Golem: dư chấn khi đáp
- kits/toxic             Kit Toxic: vũng độc
+ kits/toxic             Kit Plague (mã doc): vùng khí độc, kích nổ, nhiễm phóng xạ
  kits/fireball          Kit Inferno: Hoả cước, Ấn hoả chủng, Vuốt đỏ rực, rồng ult, đạn lửa
  kits/frostbite         Kit Frostbite (ranged + DOT): Bỏng lạnh, Phun băng (kênh 3 giây, đổi hướng được), Độ 0 tuyệt đối (sân băng)
  kits/echo              Kit Echo: Bóng Mờ, Vòng Vang, Sóng Vang dội tường, ult tua ngược
@@ -142,9 +142,11 @@ const T={
   p:{n:'Hút máu',d:'Hút máu bằng 50% sát thương va chạm gây ra. Mỗi lần va chạm rút 12 nộ và 12 nitro của đối thủ cho mình.'},a:{n:'Bóng ma',d:'Biến mờ và miễn nhiễm mọi sát thương, hiệu ứng trong 1,6 giây.',cd:10}},
  dien:{n:'Bolt',c:0xf5c400,c2:0xfff3a0,hp:285,r:19.5,d:14,mm:1.2,
   p:{n:'Giật điện',d:'Mọi sát thương gây ra (trừ sát thương từ trạng thái) gắn Giật điện 3 giây, cộng dồn thời gian: mỗi 0,5 giây giật 3 sát thương.'},a:{n:'Sét đánh',d:'Phóng sét vào đối thủ trong tầm 220: 12 sát thương, gắn Giật choáng 2 giây (khựng lại), làm đổ pin gần đó.',cd:8}},
- doc:{n:'Toxic',c:0x32a84a,c2:0xb8f5a8,hp:300,r:20,d:8,mm:1.27,
-  p:{n:'Nhiễm độc',d:'Cú húc trúng gây độc 3,5 giây.'},a:{n:'Vũng độc',d:'Thả vũng độc kéo dài 5 giây dưới chân. Ai đứng trong đó đều bị nhiễm độc.',cd:10}},
- lua:{n:'Inferno',c:0xb5161d,c2:0xff9a6a,hp:320,r:20.67,d:11,mm:1.363,
+ doc:{n:'Plague',c:0x5b34a6,c2:0x9dff5a,hp:300,r:20,d:9,mm:1.27,
+  p:{n:'Dịch hạch chết chóc',d:'Mỗi 4 giây tạo thêm một vùng khí độc (phạm vi 40) ở vị trí ngẫu nhiên trên sân, tối đa 8 vùng. Plague chạm vào sẽ hồi 10 máu; kẻ địch chạm phải chịu 8 sát thương và dính độc 4 giây. Mỗi vùng chỉ dùng được một lần.'},
+  p2:{n:'Nhiễm độc',d:'Cú húc trúng gây độc 3,5 giây.'},
+  a:{n:'Kích nổ',d:'Kích nổ toàn bộ vùng khí độc trên sân: mỗi vùng nổ phạm vi 100, gây 17 sát thương và choáng cứng 0,2 giây cho kẻ địch trong vòng nổ (nhiều vùng chồng nhau thì cộng dồn).',cd:5}},
+ lua:{n:'Inferno',c:0x9e1b12,c2:0xffb347,hp:320,r:20.67,d:11,mm:1.363,
   p:{n:'Hoả cước',d:'Di chuyển để lại dải lửa trên sàn, tồn tại 4,5 giây. Địch đi vào dải lửa bị đốt 3 giây (1,2 sát thương mỗi 0,5 giây); mỗi lần chạm lửa cộng dồn thêm 1 tầng, tối đa 4 tầng, mỗi tầng tăng sát thương đốt.'},
   p2:{n:'Long phạt',d:'Mỗi khi kẻ địch nhận sát thương từ Inferno, quanh bóng chúng hiện vòng 24 ngọn lửa (Ấn hoả chủng). Khi Inferno hoặc đồng đội gây sát thương lên kẻ địch có ấn: Inferno húc trúng +4 ấn, mỗi nhịp sát thương đốt của Inferno +1 ấn, đồng đội húc trúng chỉ +2 ấn (sát thương đốt của đồng đội không cộng ấn). Đủ 24 ấn sẽ phát nổ gây 60 sát thương.'},
   a:{n:'Vuốt đỏ rực',d:'Quẹt một đường vuốt hình quạt (tầm 150) theo hướng chọn, gây 20 sát thương và cộng 10 ấn Hoả chủng lên mọi địch trúng.',cd:7}},
@@ -220,7 +222,7 @@ const KEYS=Object.keys(T);
 const UL={steel:{n:'Địa chấn',d:'Nhảy lên rồi dậm mạnh xuống, tạo làn sóng xung kích quét toàn sàn gây 30 sát thương.',need:120,r:9999},
  thief:{n:'Ám sát',d:'Dịch chuyển ra sau lưng đối thủ, gây 25 sát thương, làm choáng 1,5 giây và hồi 15 máu. Đánh dấu "Mục tiêu quen mặt" 3 giây: lần gây sát thương tiếp theo vào mục tiêu bị đánh dấu được nhân đôi.',need:90,r:260},
  dien:{n:'Lôi cầu',d:'4 giây: khối lượng 0, tốc độ cố định bằng tốc độ tối đa thường, không quán tính, khoá nitro. Liên tục phóng xung điện tầm 200: 1,5 sát thương mỗi 0,2 giây, chỉ gắn Giật điện 1 lần.',need:100,r:9999},
- doc:{n:'Đại dịch',d:'Nhiễm độc đối thủ 6 giây và thả 3 vũng độc quanh họ.',need:110,r:320},
+ doc:{n:'Bệnh không rõ nguyên nhân',d:'Gắn trạng thái "Nhiễm phóng xạ" lên toàn bộ kẻ địch trên bản đồ trong 5 giây: mỗi giây chịu 6 sát thương, và bị giết ngay lập tức nếu máu xuống dưới 10%.',need:100,r:9999},
  lua:{n:'Chân long hiển hình',d:'Hoá thành rồng bay trên không trong 4 giây (không thể bị đánh, không dính hiệu ứng, chạy nhanh hơn 20%), liên tục xả cầu lửa vào đối thủ: mỗi quả gây 5 sát thương và đốt.',need:130,r:9999},
  reaper:{n:'Thần chết',d:'3,5 giây: lưỡi hái xoay liên tục, mỗi 0,25 giây chém 8 sát thương và hút 50%, kéo đối thủ trong tầm 230 lại gần và di chuyển nhanh hơn. Kết thúc: vung liềm cực đại tầm 120 gây 20 sát thương, hút 100% và hất văng đối thủ.',need:90,r:150},
  portal:{n:'Hoán đổi',d:'Đổi chỗ với đối thủ, gây 30 sát thương và làm choáng 1,5 giây; trong 3 giây sau đó húc gây sát thương gấp đôi (+100%) và nhận ít hơn 50% sát thương.',need:80,r:320},
@@ -383,7 +385,7 @@ const Skills=(()=>{
  const byType=(type,slot)=>Object.keys(KIND).filter(k=>kind(k,slot||'a').type===type||(!slot&&kind(k,'u').type===type));
  const table=()=>Object.keys(KIND).map(k=>({ball:k,active:kind(k,'a').type+(isFinite(kind(k,'a').range)?':'+kind(k,'a').range:''),ult:kind(k,'u').type+(isFinite(kind(k,'u').range)?':'+kind(k,'u').range:'')}));
  const RAW={
-  steel:['self','self'],thief:['self','range'],gale:['self','range'],doc:['self','range'],
+  steel:['self','self'],thief:['self','range'],gale:['self','range'],doc:['self','global'],
   dien:['range:220','self'],magnet:['global','range'],devourer:['global','range'],
   lua:['dir','self'],frostbite:['dir','global'],reaper:['dir','range'],rapier:['dir','range'],portal:['dir','range'],golem:['dir','self'],
   striker:['dir','range'],lav:['dir','global'],vector:['dir','global'],magic:['dir','self'],echo:['dir','self'],jugg:['dir','self'],
@@ -633,7 +635,6 @@ Combat.kit('thief',{onHit:(sc,a,b,real)=>{
   const gr=b.ut>0?0:Math.min(Combat.CFG.STEAL,b.rg),gn=Math.min(Combat.CFG.STEAL,b.nit);b.rg-=gr;b.nit-=gn;sc.rage(a,gr);a.nit=Math.min(100,a.nit+gn);
   if(gr>0||gn>0)sc.pop(a.x,a.y-a.r-26,'RÚT NỘ/NITRO','#c9a6ff')}});
 Combat.kit('dien',{onDeal:(sc,src,t)=>{if(!sc.ns)sc.addSt(t,'shock',3,src)}});
-Combat.kit('doc',{onHit:(sc,a,b)=>{sc.addSt(b,'pois',3.5,a)}});
 Combat.kit('magic',{onLanded:(sc,a,b)=>{sc.mzFlick(a,b)}});
 Combat.kit('golem',{onLanded:(sc,a,b)=>{const n=Math.hypot(b.x-a.x,b.y-a.y)||1,kk=sc.kf(b);b.vx+=(b.x-a.x)/n*240*kk;b.vy+=(b.y-a.y)/n*240*kk}});
 </script>
@@ -679,7 +680,7 @@ const Summons=(()=>{
   {k:'cb',  arr:'cb',   live:e=>!e.done&&e.own, pts:e=>[e],   mini:{shape:'square',size:1.8}},/* khối Cubic (vật cản) */
   {k:'soul',arr:'souls',live:e=>e.own&&e.l>0,   pts:e=>[e],   mini:{shape:'dot',size:1.7}},/* phân hồn Devourer (vật nhặt) */
   {k:'fl',  arr:'fl',   live:e=>e.own&&e.l>0,   pts:e=>[e],   mini:{shape:'dot',size:1.7}},/* hoa Lavender */
-  {k:'pud', arr:'pud',  live:e=>e.own&&e.l>0,   pts:e=>[e],   mini:{shape:'dot',size:1.7}},/* vũng độc Toxic (vùng) */
+  {k:'pud', arr:'pud',  live:e=>e.own&&e.l>0,   pts:e=>[e],   mini:{shape:'dot',size:1.7}},/* vùng khí độc Plague (vùng) */
   {k:'bh',  arr:'bh',   live:e=>e.own&&e.l>0,   pts:e=>[e],   mini:{shape:'ring',size:4.5}},/* hố đen Magnet (vùng) */
   {k:'pr',  arr:'pr',   live:e=>e.own&&e.l>0,   pts:e=>e.e,   mini:{shape:'ring',size:2.6}},/* cổng Portal (2 đầu) */
   {k:'clp', arr:'clp',  live:e=>e.own&&e.l>0,   pts:e=>[e],   mini:{shape:'dot',size:1.8}} /* Điểm Tinh Tú Celestial (điểm đánh dấu) */
@@ -874,7 +875,7 @@ g.fillStyle(c,.18*bl).fillCircle(u.x,y,rr+9).fillStyle(0x1d1038,.95*bl).fillCirc
   mzd:{name:'Ảo ảnh Magician',src:'kits/magician (mzDecoys/mzTgt; vẽ trong kit)'},
   mzb:{name:'Hộp hề Magician',src:'kits/magician (mzBox/mzBoom/mzStep)',z:45,draw:(sc,g,cx0,cx1,cy0,cy1)=>sc.mzBoxes(g,cx0,cx1,cy0,cy1)},
   clp:{name:'Điểm Tinh Tú Celestial',src:'kits/celestial (clPlace/clStep)',z:45,draw:(sc,g)=>sc.clPoints(g)},
-  pud:{name:'Vũng độc Toxic',src:'kits/toxic',z:5,draw:(sc,g)=>sc.pudFx(g)},
+  pud:{name:'Vùng khí độc Plague',src:'kits/toxic',z:5,draw:(sc,g)=>sc.pudFx(g)},
   bh:{name:'Hố đen Magnet',src:'kits/magnet (vẽ trong mgDraw)'},
   pr:{name:'Cổng Warper',src:'kits/portal',z:20,draw:(sc,g)=>{const tt=sc.tt;
  for(const f of sc.pf||[]){const k=Math.max(0,f.l/f.l0),u=1-k;
@@ -3341,44 +3342,209 @@ Skills.def('golem',{aiWant:function(b,d){return d>110&&d<260}});
 Kits.addStep('post',50,'waveStep',1);
 </script>
 <script data-module="kits/toxic">
-/* ▸ MODULE kits/toxic — Kit Toxic: vũng độc */
-/* ----- Kit Toxic: vũng độc · methods: pudStep, pudFx ----- */
-Kits.define('doc',{kinds:['doc'],state:()=>({pud:[]}),methods:(()=>{'use strict';return{
-pudStep(dt){for(const pd of this.pud){pd.l-=dt;for(const b of this.bl)if(b.team!==pd.own.team&&!b.dead&&b.gh<=0&&!(b.sh>0)&&Math.hypot(b.x-pd.x,b.y-pd.y)<pd.r+b.r*.5){this.noRg=pd.ul|0;this.addSt(b,'pois',1,pd.own);this.noRg=0}}
- /*@LOCK:PRUNE*/prune(this.pud,p=>p.l>0);},
-pudFx(g){for(const d of this.pud){const a=Math.min(1,d.l)*.5;g.fillStyle(0x32a84a,a).fillCircle(d.x,d.y,d.r).lineStyle(2,0xb8f5a8,a+.2).strokeCircle(d.x,d.y,d.r);
-  for(let i=0;i<4;i++){const q=this.tt*2+i*1.6;g.fillStyle(0xb8f5a8,a).fillCircle(d.x+Math.cos(q*1.3+i)*d.r*.6,d.y+Math.sin(q+i*2)*d.r*.6,3+Math.sin(q*3)*1.5)}}}
+/* ▸ MODULE kits/toxic — Kit Plague (mã 'doc', thay Toxic): vùng khí độc, kích nổ, nhiễm phóng xạ */
+/* ----- Kit Plague: 300 máu, 9 sát thương húc.
+   Bị động "Dịch hạch chết chóc": mỗi 4s tạo thêm 1 vùng khí độc bán kính 40 ở vị trí ngẫu nhiên (tối đa 8 vùng/Plague); vùng tồn tại tới khi bị chạm hoặc kích nổ.
+     Plague chạm: hồi 10 máu · kẻ địch chạm: 8 sát thương + độc 4s · mỗi vùng chỉ dùng một lần (chạm là tiêu vùng).
+   Bị động 2 "Nhiễm độc": cú húc trúng gây độc 3,5s (Combat.kit 'doc').
+   Chủ động "Kích nổ": mọi vùng khí độc của Plague nổ bán kính 100, mỗi vùng 17 sát thương + choáng cứng 0,2s lên kẻ địch trong vòng nổ (nhiều vùng chồng nhau thì cộng dồn).
+   Ult "Bệnh không rõ nguyên nhân": gắn 'rad' (Nhiễm phóng xạ) 5s lên MỌI kẻ địch trên sân: 6 sát thương/giây, máu dưới 10% bị giết ngay.
+   Đồng bộ LAN: bóng chủ Plague quyết định sinh vùng (vị trí ngẫu nhiên), chạm vùng, kích nổ, xử tử; NetSync.hook phát cùng sự kiện sang máy kia (sát thương áp thẳng ở cả hai máy).
+   Dữ liệu: scene.pud (vùng khí {id,x,y,r,l,own,age}; l=0 là đã dùng) · scene.plx (hiệu ứng) · b.plt (đếm ngược sinh vùng) · b.plz (đếm id vùng) · b.plcd (chống lặp xử tử)
+   Hình ảnh trạng thái độc 'pois' (Status.FX.pois) và 'rad' (Nhiễm phóng xạ) nằm ngay trong module này.
+   methods: pudStep, pudFx, plgSpot, plgSpawn, plgTouch, plgBoom, plgExec, plgTrefoil ----- */
+const PLD={
+ every:4,r:40,max:8,heal:10,dmg:8,poisT:4,/* sinh vùng mỗi 4s · bán kính 40 · tối đa 8 vùng · hồi 10 · địch chạm 8 sát thương + độc 4s */
+ boomR:100,boomDmg:17,boomStun:.2,hitPois:3.5,/* Kích nổ: bán kính 100, 17 sát thương + choáng cứng 0,2s mỗi vùng trúng · cú húc gây độc 3,5s */
+ radT:5,radDmg:6,radKill:.1/* Nhiễm phóng xạ: 5s, 6 sát thương mỗi giây, giết ngay khi máu dưới 10% */
+};
+/* Nhiễm phóng xạ: tick mỗi 1s gây 6 sát thương; việc xử tử dưới 10% máu kiểm tra từng khung trong pudStep */
+Status.DEFS.rad={n:'Nhiễm phóng xạ',type:'dot',c:0xc8ff3a,tick:1,dmg:PLD.radDmg,fx:'rad'};
+/* Ký hiệu phóng xạ (ba cánh quạt) quay quanh: biểu tượng của trạng thái ult */
+Status.FX.rad=(sc,g,b,fy,r,c)=>{const t=sc.tt,p=.5+.5*Math.sin(t*9);
+ g.lineStyle(2,0xc8ff3a,.3+.3*p).strokeCircle(b.x,fy,r+3+2*p);
+ sc.plgTrefoil(g,b.x,fy-r-17,8,t*1.6,.95);
+ for(let i=0;i<4;i++){const u=(t*.7+i/4)%1;g.fillStyle(0xd8ff3a,.8*(1-u)).fillCircle(b.x+Math.sin(i*5+t*2)*r*.7,fy+r*.3-u*r*1.6,1.8)}};
+/* Vòng độc trên nạn nhân (trạng thái 'pois', cùng bố cục với vòng Bỏng lạnh của Frostbite): thân nhuốm lục + hai viền gợn sóng + gân nhiễm khuẩn + giọt độc quay (số giọt theo thời gian còn lại) + bong bóng + vòng đếm thời gian + bong bóng nổi lên + xung chớp mỗi giây */
+const plgH=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const plgWob=(g,x,y,R,ph,amp,w,col,al)=>{const N=20;g.lineStyle(w,col,al).beginPath();for(let i=0;i<=N;i++){const a=i*2*PI/N,rr=R*(1+amp*Math.sin(a*3+ph)+amp*.6*Math.sin(a*5-ph*1.3)),px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;if(i)g.lineTo(px,py);else g.moveTo(px,py)}g.strokePath()};
+const plgDrop=(g,x,y,ang,len,w,col)=>{const ca=Math.cos(ang),sa=Math.sin(ang);g.fillStyle(col,.95).fillTriangle(x-sa*w,y+ca*w,x+sa*w,y-ca*w,x+ca*len,y+sa*len).fillCircle(x,y,w);g.fillStyle(0xd8ffb8,.85).fillCircle(x-w*.3,y-w*.3,w*.38)};
+Status.DEFS.pois.fx='pois';
+Status.FX.pois=(sc,g,b,fy,r,c)=>{const t=sc.tt,s=Status.get(b,'pois'),q=s?Math.max(0,Math.min(1,s.t/4.5)):.3,R=r+3,main=0x5cd65c,ph=t%1,pk=ph<.22?1-ph/.22:0;
+ g.fillStyle(0x6fd35a,.13+.08*q+pk*.1).fillCircle(b.x,fy,R);
+ g.fillStyle(0xd8ffb8,.1).fillCircle(b.x-r*.28,fy-r*.3,r*.45);
+ plgWob(g,b.x,fy,R+1,t*1.4,.045,2.5,main,.78);plgWob(g,b.x,fy,R+5,-t*1.1,.06,1.5,0xd8ffb8,.45);
+ for(let i=0;i<5;i++){const a=i*1.2566+.4+Math.sin(t*.8+i)*.08,l0=r*.2,l1=r*(.7+.22*plgH(i+2)),mx=(l0+l1)/2,j=(plgH(i+7)-.5)*.6;
+  g.lineStyle(1.6,0x1d6b2c,.7).lineBetween(b.x+Math.cos(a)*l0,fy+Math.sin(a)*l0,b.x+Math.cos(a+j)*mx,fy+Math.sin(a+j)*mx).lineBetween(b.x+Math.cos(a+j)*mx,fy+Math.sin(a+j)*mx,b.x+Math.cos(a)*l1,fy+Math.sin(a)*l1)}
+ const n=3+Math.round(q*4);
+ for(let i=0;i<n;i++){const a=t*1.2+i*2*PI/n,rr=r+8+Math.sin(t*3+i)*1.5;plgDrop(g,b.x+Math.cos(a)*rr,fy+Math.sin(a)*rr,a,6+q*4,2.8,0x2f9a3a)}
+ for(let i=0;i<2;i++){const a=-t*.9+i*PI,x=b.x+Math.cos(a)*(r+17),y=fy+Math.sin(a)*(r+17);g.lineStyle(1.3,0xd8ffb8,.85).strokeCircle(x,y,3.2);g.fillStyle(0xffffff,.7).fillCircle(x-1,y-1,.9)}
+ g.lineStyle(2,0x000000,.18).beginPath().arc(b.x,fy,r+12,0,PI*2).strokePath();g.lineStyle(2.5,main,.95).beginPath().arc(b.x,fy,r+12,-PI/2,-PI/2+PI*2*q).strokePath();
+ for(let i=0;i<6;i++){const u=(t*.7+i/6)%1,x=b.x+(plgH(i)-.5)*r*2.2+Math.sin(t*3+i)*3,y=fy+r*1.2-u*r*2.6;g.lineStyle(1.2,0xd8ffb8,(1-u)*.8).strokeCircle(x,y,1.2+plgH(i+9)*1.6)}
+ if(pk>0){g.lineStyle(3,0xd8ffb8,pk*.9).strokeCircle(b.x,fy,R+4+(1-pk)*10)}};
+Combat.kit('doc',{onHit:(sc,a,b)=>{sc.addSt(b,'pois',PLD.hitPois,a)}});/* Nhiễm độc: cú húc trúng gây độc */
+Kits.define('doc',{kinds:['doc'],state:()=>({pud:[],plx:[]}),methods:(()=>{'use strict';return{
+/* mỗi khung: sinh vùng khí, phát hiện chạm vùng, xử tử phóng xạ, tuổi hiệu ứng */
+pudStep(dt,fight){
+ for(const b of this.bl){if(b.k!=='doc'||b.dead||!fight)continue;
+  if(b.plt===undefined)b.plt=PLD.every;b.plt-=dt;
+  if(b.plt<=0){b.plt+=PLD.every;if(NetSync.owns(this,b)&&this.pud.filter(z=>z.own===b&&z.l>0).length<PLD.max){const p=this.plgSpot(b);this.plgSpawn(b,p.x,p.y)}}}
+ for(const z of this.pud){z.age+=dt;if(!fight||z.l<=0||z.age<.5||!NetSync.owns(this,z.own))continue;/* vùng cần 0,5s mới "chín" để người chơi kịp thấy */
+  const o=z.own;let hit=null;
+  if(!o.dead&&Math.hypot(o.x-z.x,o.y-z.y)<z.r+o.r*.5)hit=o;
+  else hit=this.bl.find(b=>b.team!==o.team&&!b.dead&&!b.air&&b.gh<=0&&!(b.sh>0)&&Math.hypot(b.x-z.x,b.y-z.y)<z.r+b.r*.5)||null;
+  if(hit){z.l=0;this.plgTouch(o,z.id,hit)}}
+ if(fight)for(const q of this.bl){if(q.plcd>0)q.plcd-=dt;const s=q.st&&q.st.rad;
+  if(!s||!(s.t>0)||q.dead||!s.src||q.plcd>0||!(q.hp<q.max*PLD.radKill))continue;
+  if(NetSync.owns(this,s.src)){q.plcd=.5;this.plgExec(s.src,q)}}
+ for(const e of this.plx)e.age+=dt;
+ /*@LOCK:PRUNE*/prune(this.pud,p=>p.l>0);prune(this.plx,e=>e.age<e.dur)},
+/* vị trí ngẫu nhiên trên sân: trong vòng/ô sân, cách Plague > 90, tránh vật cản và vùng khí khác (chỉ chủ Plague gọi, rồi phát toạ độ sang máy kia) */
+plgSpot(b){for(let k=0;k<12;k++){let x,y;
+  if(this.ar.c){const a=Math.random()*2*PI,d=Math.sqrt(Math.random())*(S/2-60);x=CX+Math.cos(a)*d;y=CY+Math.sin(a)*d}
+  else{x=AX+60+Math.random()*(S-120);y=AY+60+Math.random()*(S-120)}
+  let ok=Math.hypot(x-b.x,y-b.y)>90;
+  for(const q of this.obs())if(Math.hypot(x-q.x,y-q.y)<q.r+PLD.r+8)ok=false;
+  for(const z of this.pud)if(z.l>0&&Math.hypot(x-z.x,y-z.y)<PLD.r*2)ok=false;
+  if(ok)return{x,y}}
+ return{x:CX+(Math.random()-.5)*200,y:CY+(Math.random()-.5)*200}},
+plgSpawn(b,x,y){this.pud.push({id:this.bl.indexOf(b)*100000+(b.plz=(b.plz|0)+1),x,y,r:PLD.r,l:1e6,own:b,age:0})},
+/* chạm vùng: Plague hồi máu; kẻ địch nhận sát thương + độc. Chạy cùng nội dung ở cả hai máy (hook NetSync theo chủ Plague) */
+plgTouch(own,id,v){const z=NetSync.byId(this.pud,id);if(!z||z.used)return;z.used=1;z.l=0;
+ if(v===own){if(!own.dead){own.hp=Math.min(own.max,own.hp+PLD.heal);this.pop(own.x,own.y-own.r-10,'+'+PLD.heal,'#7dff8a')}}
+ else if(v&&!v.dead){this.am=own.dm>0?2:1;const r=this.hurt(v,PLD.dmg,own);this.am=1;if(r!==false){this.pop(v.x,v.y-v.r-6,Math.round(r),'#9dff6a');this.addSt(v,'pois',PLD.poisT,own)}}
+ this.plx.push({t:'burst',x:z.x,y:z.y,age:0,dur:.55,heal:v===own?1:0})},
+/* Kích nổ: mọi vùng của Plague nổ bán kính 60, mỗi vùng 17 sát thương */
+plgBoom(own){const zs=this.pud.filter(z=>z.own===own&&z.l>0);if(!zs.length)return;this.am=own.dm>0?2:1;
+ for(const z of zs){z.l=0;this.plx.push({t:'boom',x:z.x,y:z.y,age:0,dur:.55});
+  for(const q of this.bl){if(q.team===own.team||q.dead||q.air||q.gh>0||q.sh>0)continue;
+   if(Math.hypot(q.x-z.x,q.y-z.y)<PLD.boomR+q.r*.5){const r=this.hurt(q,PLD.boomDmg,own);if(r!==false){this.pop(q.x,q.y-q.r-6,Math.round(r)+'!','#9dff6a');this.addSt(q,'lstun',PLD.boomStun,own)}}}}
+ this.am=1;this.cameras.main.shake(170,.007)},
+/* xử tử: kẻ địch đang Nhiễm phóng xạ mà máu dưới 10% */
+plgExec(own,v){if(!v||v.dead)return;const s=v.st&&v.st.rad;if(!s||!(s.t>0))return;
+ this.am=own.dm>0?2:1;const r=this.hurt(v,v.hp*4+999,own);this.am=1;
+ if(r!==false){this.pop(v.x,v.y-v.r-26,'PHÓNG XẠ!','#d8ff3a');this.plx.push({t:'exec',x:v.x,y:v.y,age:0,dur:.6})}},
+/* ngoại hình Plague (tím + lục độc): thân tím, 8 gai virus có đầu tròn sáng (xen kẽ dài/ngắn), mặt tối với ký hiệu nguy hại sinh học (ba vòng) phát sáng lục; xoay theo bóng lăn */
+plgFace(g,x,y,r,al,a){const t=this.tt||0,G=0x9dff5a,cx=Math.cos(a),sx=Math.sin(a),P=(u,v)=>[x+(u*cx-v*sx)*r,y+(u*sx+v*cx)*r];
+ for(let i=0;i<8;i++){const q=i*PI/4,Lg=i%2?1.12:1.25,ca=Math.cos(q),sa=Math.sin(q),p0=P(ca*.8,sa*.8),p1=P(ca*Lg,sa*Lg);
+  g.lineStyle(r*.1,0x2a1650,.95*al).lineBetween(p0[0],p0[1],p1[0],p1[1]);g.fillStyle(G,.95*al).fillCircle(p1[0],p1[1],r*(i%2?.085:.12));g.fillStyle(0xeaffd0,.8*al).fillCircle(p1[0]-r*.03,p1[1]-r*.03,r*.04)}
+ g.fillStyle(G,(.1+.06*Math.sin(t*3))*al).fillCircle(x,y,r*.72);g.fillStyle(0x1a0d33,.88*al).fillCircle(x,y,r*.64);g.lineStyle(r*.06,G,.7*al).strokeCircle(x,y,r*.64);
+ for(let k=0;k<3;k++){const q=a+k*2.0944-PI/2;g.lineStyle(r*.075,G,.95*al).strokeCircle(x+Math.cos(q)*r*.2,y+Math.sin(q)*r*.2,r*.27)}
+ g.fillStyle(0x1a0d33,al).fillCircle(x,y,r*.1);g.lineStyle(r*.04,G,.9*al).strokeCircle(x,y,r*.1)},
+/* ký hiệu phóng xạ: nền tối + ba cánh vàng-lục + lõi */
+plgTrefoil(g,x,y,R,rot,al){g.fillStyle(0x0b1a08,.62*al).fillCircle(x,y,R*1.18);
+ for(let k=0;k<3;k++){const a=rot+k*2*PI/3;g.fillStyle(0xd8ff3a,.95*al).beginPath().moveTo(x,y).arc(x,y,R,a,a+PI/3).closePath().fillPath()}
+ g.fillStyle(0x0b1a08,.95*al).fillCircle(x,y,R*.26);g.lineStyle(Math.max(1,R*.12),0xd8ff3a,.9*al).strokeCircle(x,y,R*.26)},
+/* vùng khí: viền lượn sóng 3 lớp, vài dải khí trôi, bong bóng nổi; hiệu ứng chạm / nổ / sóng ult / xử tử */
+pudFx(g){const t=this.tt;
+ for(const z of this.pud){if(z.l<=0)continue;const gr=Math.min(1,z.age/.5),e=1-Math.pow(1-gr,3),R=z.r*e,ph=z.id*1.7,N=18;
+  for(let L=0;L<3;L++){const rr=R*(1-L*.22);g.fillStyle(L?0x6fd35a:0x2f9a3a,[.2,.16,.14][L]).beginPath();
+   for(let i=0;i<=N;i++){const a=i*2*PI/N,w=1+.07*Math.sin(t*2.1+i*1.9+ph+L),x=z.x+Math.cos(a)*rr*w,y=z.y+Math.sin(a)*rr*w;if(i)g.lineTo(x,y);else g.moveTo(x,y)}g.closePath().fillPath()}
+  g.lineStyle(1.6,0xb8f5a8,.45*gr).beginPath();
+  for(let i=0;i<=N;i++){const a=i*2*PI/N,w=1+.07*Math.sin(t*2.1+i*1.9+ph),x=z.x+Math.cos(a)*R*w,y=z.y+Math.sin(a)*R*w;if(i)g.lineTo(x,y);else g.moveTo(x,y)}g.strokePath();
+  for(let i=0;i<5;i++){const a=t*(.4+.1*i)+i*1.26+ph,d=R*(.25+.22*Math.sin(t*.9+i*2));g.fillStyle(i%2?0xb28cff:0x9af07a,.17).fillCircle(z.x+Math.cos(a)*d,z.y+Math.sin(a)*d,R*.3)}
+  for(let k=0;k<3;k++){const u=(t*.55+k/3+ph*.1)%1;g.lineStyle(1.4,0xd8ffb8,.7*(1-u)).strokeCircle(z.x+Math.cos(k*2.4+ph)*R*.5,z.y+R*.3-u*R*.8,1.6+3*u)}
+  if(gr<1)g.lineStyle(3*(1-gr)+1,0xd8ffb8,.8*(1-gr)).strokeCircle(z.x,z.y,z.r*(.6+.8*gr))}
+ for(const e of this.plx){const u=Math.min(1,e.age/e.dur),k=1-u,eo=1-Math.pow(1-u,3);
+  if(e.t==='burst'){const c=e.heal?0xd8ffb8:0x5cd65c;g.lineStyle(3*k+.5,c,.85*k).strokeCircle(e.x,e.y,PLD.r*(.5+.9*eo));
+   if(e.heal){for(let i=0;i<6;i++){const a=i*1.05+.4,px=e.x+Math.cos(a)*PLD.r*.7*eo,py=e.y+Math.sin(a)*PLD.r*.4-eo*34,s=3+2*Math.sin(i*2);g.lineStyle(2.4,0x9dff9d,k).lineBetween(px-s,py,px+s,py).lineBetween(px,py-s,px,py+s)}}
+   else{for(let i=0;i<8;i++){const a=i*PI/4+.3,d=PLD.r*(.3+.9*eo),px=e.x+Math.cos(a)*d,py=e.y+Math.sin(a)*d+14*u*u;g.fillStyle(i%2?0x2f9a3a:0x5cd65c,.85*k).fillCircle(px,py,3*k+1)}}}
+  else if(e.t==='boom'){const R=PLD.boomR*(.5+.5*eo);
+   g.fillStyle(0xeaffd0,.65*k*k).fillCircle(e.x,e.y,PLD.boomR*.55);g.fillStyle(0x5cd65c,.3*k).fillCircle(e.x,e.y,R);
+   g.lineStyle(6*k+1,0x8be86b,.9*k).strokeCircle(e.x,e.y,R);g.lineStyle(2*k,0xeaffd0,.9*k).strokeCircle(e.x,e.y,R*.92);
+   for(let i=0;i<12;i++){const a=i*PI/6+.2;g.fillStyle(0x5cd65c,.5*k).fillCircle(e.x+Math.cos(a)*R*.88,e.y+Math.sin(a)*R*.88,13*k+4)}}
+  else if(e.t==='wave'){const o=e.own,R=Math.max(10,S*.85*eo),x=o?o.x:e.x,y=o?o.y:e.y;
+   g.lineStyle(14*k+2,0xc8ff3a,.28*k).strokeCircle(x,y,R);g.lineStyle(4*k+1,0xe8ff7a,.85*k).strokeCircle(x,y,R);g.lineStyle(1.5,0xffffff,.7*k).strokeCircle(x,y,R*.97);
+   this.plgTrefoil(g,x,y,46*(1-u*.4),u*2.5,Math.pow(k,1.2))}
+  else if(e.t==='exec'){g.lineStyle(4*k+1,0xd8ff3a,.9*k).strokeCircle(e.x,e.y,14+34*eo);this.plgTrefoil(g,e.x,e.y-eo*26,12,u*5,k)}}}
 }})()});
+NetSync.hook('plgSpawn',b=>b);/* LAN: chủ Plague chọn vị trí ngẫu nhiên rồi phát toạ độ sang máy kia */
+NetSync.hook('plgTouch',b=>b);/* LAN: chủ Plague quyết định ai chạm vùng nào (hồi / sát thương + độc áp thẳng ở cả hai máy) */
+NetSync.hook('plgBoom',b=>b);/* LAN: chủ Plague quyết định kích nổ */
+NetSync.hook('plgExec',b=>b);/* LAN: chủ Plague quyết định xử tử phóng xạ */
 
 /* ----- Kỹ năng / ult (Skills.def) ----- */
 Skills.def('doc',{
-  cast:function(b,o,dir,pt,d,k){this.pud.push({x:b.x,y:b.y,r:48,l:5,own:b});this.spark(b.x,b.y,0x5cd65c,12)},
-  ult:function(b,o,cm,u,k){this.addSt(o,'pois',6,b);for(let i=0;i<3;i++){const a=i*2.09+.5;this.pud.push({x:o.x+Math.cos(a)*45,y:o.y+Math.sin(a)*45,r:56,l:6,own:b,ul:1})}this.spark(o.x,o.y,0x5cd65c,16)}
+  cast:function(b,o,dir,pt,d,k){if(!this.pud.some(z=>z.own===b&&z.l>0)){if(b===this.pb)this.pop(b.x,b.y-b.r-14,'Chưa có vùng khí độc!','#9dff6a');return 'stop'}this.plgBoom(b)},
+  ult:function(b,o,cm,u,k){for(const q of this.bl){if(q.team===b.team||q.dead)continue;this.addSt(q,'rad',PLD.radT,b)}
+   this.plx.push({t:'wave',own:b,x:b.x,y:b.y,age:0,dur:.9});cm.shake(240,.01)}
 });
-/* ----- Hook AI ----- */
-Skills.def('doc',{aiWant:function(b,d){return d<150}});
+/* ----- Hook vẽ bóng: vệt lục, màn sương độc sau lưng (hai dải tím-lục quay chậm + bong bóng nổi) ----- */
+Skills.def('doc',{
+  trailCol:function(b){return 0x9dff5a},
+  idleAura:function(g,b,fy,r){const t=this.tt;g.fillStyle(0x9dff5a,.06+.03*Math.sin(t*2)).fillCircle(b.x,fy,r*1.55);
+   for(let i=0;i<3;i++){const a=t*.9+i*2.094,d=r*(1.05+.12*Math.sin(t*1.7+i*2));g.fillStyle(i%2?0x7a4fd0:0x9dff5a,.16).fillCircle(b.x+Math.cos(a)*d,fy+Math.sin(a)*d*.9,r*.5)}
+   for(let i=0;i<3;i++){const u=(t*.5+i/3)%1;g.lineStyle(1.2,0xd8ffb8,(1-u)*.7).strokeCircle(b.x+Math.sin(i*4+t)*r*.8,fy+r*.4-u*r*2,1.3+1.8*u)}}
+});
+/* ----- Hook AI: kích nổ khi đối thủ đang đứng trong vòng nổ của một vùng ----- */
+Skills.def('doc',{aiWant:function(b,d){const o=this.foe(b);if(!o||o===b||o.dead)return false;return this.pud.some(z=>z.own===b&&z.l>0&&Math.hypot(o.x-z.x,o.y-z.y)<PLD.boomR)}});
 </script>
 <script data-module="kits/fireball">
 /* ▸ MODULE kits/fireball — Kit Inferno (mã 'lua'): Hoả cước (dải lửa), Long phạt (Ấn hoả chủng), Vuốt đỏ rực, Chân long hiển hình; đạn lửa fb */
 /* ----- Kit Inferno: 320 máu, 11 sát thương húc.
    Bị động 1 "Hoả cước": bóng đi tới đâu để lại các nút lửa trên sàn (floor); địch chạm nút lửa bị đốt 'ifburn' 3s, mỗi lần chạm cộng thêm 1 tầng (tối đa 4, mỗi tầng tăng sát thương mỗi nhịp).
-   Bị động 2 "Long phạt": Ấn hoả chủng = b.ifs={n,own} trên kẻ địch (vòng 24 ngọn lửa). Inferno húc +4 · mỗi nhịp đốt của Inferno +1 · đồng đội húc +2 (đốt của đồng đội không cộng) · Vuốt đỏ rực +10 · đủ 24 ấn nổ 60 sát thương.
+   Bị động 2 "Long phạt": Ấn hoả chủng = b.ifs={n,pn,own} trên kẻ địch (vòng 24 ngọn lửa). Inferno húc +4 · mỗi nhịp đốt của Inferno +1 · đồng đội húc +2 (đốt của đồng đội không cộng) · Vuốt đỏ rực +10 · đủ 24 ấn nổ 60 sát thương.
    Chủ động "Vuốt đỏ rực": quạt vuốt tầm 150, 20 sát thương, +10 ấn. Ult "Chân long hiển hình" (nộ 130): b.air=1 trong dragonT giây, tự xả cầu lửa 5 sát thương + đốt.
    Dữ liệu: scene.ifl (nút lửa) · scene.ifx (hiệu ứng vuốt/nổ) · b.ifs (ấn trên nạn nhân) · b.ifcd (hồi chạm lửa) · b.ifgt (nhịp phun lửa khi ult)
-   methods: fbAdd, fbStep, fbFx, ifIgnite, ifSeal, ifBoom, ifClaw, ifBreath, ifStep, ifFloor, ifFx, ifDragon ----- */
+   HÌNH ẢNH (mỗi hiệu ứng mang một thông tin): dải lửa = vùng nguy hiểm + tuổi thọ (bùng → cháy → than hồng) · vòng ấn = tiến độ tới vụ nổ (nóng trắng khi sắp nổ) · vệt vuốt = tầm/hướng quạt · vết cào = xác nhận trúng · rồng = trạng thái ult, hàm hé theo nhịp bắn
+   Helper vẽ dùng chung: ifFlame (ngọn lửa 3 lớp, cong, có hướng) · ifStrip (vệt cong thon hai đầu) · ifSlash (vệt thẳng thon hai đầu) · IFE (hiệu ứng theo loại trong scene.ifx)
+   methods: fbAdd, fbStep, fbFx, ifIgnite, ifSeal, ifBoom, ifClaw, ifBreath, ifStep, ifFloor, ifFx, ifDragon, airLift ----- */
 const IFD={
- trailGap:16,trailLife:4.5,trailR:16,trailMax:140,/* Hoả cước: cứ 16px để lại 1 nút lửa bán kính 16, tồn tại 4,5s */
+ trailGap:16,trailLife:4.5,trailR:16,trailMax:110,/* Hoả cước: cứ 16px để lại 1 nút lửa bán kính 16, tồn tại 4,5s */
  igCd:.5,burnT:3,burnTick:.5,burnDmg:1.2,burnMax:4,/* đốt 3s, mỗi 0,5s gây 1,2 sát thương x số tầng (tối đa 4 tầng); mỗi nút lửa chỉ đốt lại một nạn nhân sau 0,5s */
  sealMax:24,sealHit:4,sealAlly:2,sealTick:1,sealClaw:10,boom:60,boomR:90,/* Ấn hoả chủng: đủ 24 nổ 60 sát thương (bán kính hiệu ứng 90) */
  clawR:150,clawHalf:1.1,clawDmg:20,/* Vuốt đỏ rực: bán kính 150, nửa góc quạt 1,1 rad (~63°), 20 sát thương */
  dragonT:4,dragonGap:.25,dragonDmg:5,dragonV:430,lift:46,dragonSpd:1.2/* Chân long: bay 4s, mỗi 0,25s 1 cầu lửa 5 sát thương, nhanh hơn 20% */
 };
 const IFW=a=>((a+PI)%(2*PI)+2*PI)%(2*PI)-PI;
+const IFPAL=[[0xc2260e,0xff7a1a,0xffe9a0],[0xff5a2a,0xffc14a,0xffffff]];/* bảng màu lửa: 0 = thường (đỏ→cam→vàng nhạt), 1 = nóng trắng (ấn sắp nổ, vụ nổ) */
+/* Ngọn lửa cong 3 lớp (ngoài/giữa/lõi), gốc tại (x,y), hướng ang, rộng w, cao h, nghiêng lean (-1..1), pha chập chờn ph, bảng màu pal, độ đục a, số lớp lay */
+const ifFlame=(g,x,y,ang,w,h,lean,ph,pal,a,lay)=>{if(h<1.5||a<=.02)return;const P=IFPAL[pal|0],ca=Math.cos(ang),sa=Math.sin(ang),T=[0,.28,.58,.84],K=[1,.7,.42],A=[.86,.92,1],n=lay||3;
+ for(let l=0;l<n;l++){const hh=h*K[l],ww=w*K[l],A1=[],A2=[];
+  for(const t of T){const hw=ww*.5*Math.pow(1-t,.8)*(1+.14*Math.sin(ph*1.7+t*5)),cx=lean*t*t*hh*.35+Math.sin(ph+t*4.2)*ww*.16*t,al=t*hh;A1.push([al,cx-hw]);A2.push([al,cx+hw])}
+  const tp=[hh,lean*hh*.35+Math.sin(ph+4.2)*ww*.16],W=p=>[x+ca*p[0]-sa*p[1],y+sa*p[0]+ca*p[1]];
+  g.fillStyle(P[l],a*A[l]).beginPath();let p=W(A1[0]);g.moveTo(p[0],p[1]);for(let i=1;i<A1.length;i++){p=W(A1[i]);g.lineTo(p[0],p[1])}
+  p=W(tp);g.lineTo(p[0],p[1]);for(let i=A2.length-1;i>=0;i--){p=W(A2[i]);g.lineTo(p[0],p[1])}g.closePath().fillPath()}};
+/* Vệt cong thon hai đầu quanh tâm (cx,cy) bán kính rad từ góc a0 đến a1; wf(v) = bề rộng theo v (0..1) */
+const ifStrip=(g,cx,cy,rad,a0,a1,wf,col,al,N)=>{N=N||12;const O=[],I=[];
+ for(let i=0;i<=N;i++){const v=i/N,a=a0+(a1-a0)*v,w=wf(v)*.5,ca=Math.cos(a),sa=Math.sin(a);O.push([cx+ca*(rad+w),cy+sa*(rad+w)]);I.push([cx+ca*(rad-w),cy+sa*(rad-w)])}
+ g.fillStyle(col,al).beginPath().moveTo(O[0][0],O[0][1]);for(let i=1;i<=N;i++)g.lineTo(O[i][0],O[i][1]);for(let i=N;i>=0;i--)g.lineTo(I[i][0],I[i][1]);g.closePath().fillPath()};
+/* Vệt thẳng thon hai đầu (hình thoi dài) */
+const ifSlash=(g,x0,y0,x1,y1,w,col,al)=>{const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||1,nx=-dy/L*w*.5,ny=dx/L*w*.5,mx=(x0+x1)/2,my=(y0+y1)/2;
+ g.fillStyle(col,al).beginPath().moveTo(x0,y0).lineTo(mx+nx,my+ny).lineTo(x1,y1).lineTo(mx-nx,my-ny).closePath().fillPath()};
+/* Hiệu ứng theo loại (this = scene): mỗi hàm vẽ một phần tử trong scene.ifx */
+const IFE={
+ /* Vuốt đỏ rực: ba vệt cong thon, đầu nhọn sáng, đuôi mờ dần; quét từ mép quạt này sang mép kia rồi đuôi đuổi kịp đầu và tan */
+ claw(g,e){const b=e.own,R=IFD.clawR,H=IFD.clawHalf,eo=x=>1-Math.pow(1-Math.max(0,Math.min(1,x)),3),rs=[.5,.76,1],ws=[8,11,8],dl=[.045,0,.08],CA=[.3,.55,.8,1];
+  for(let j=0;j<3;j++){const uj=(e.age-dl[j])/e.dur;if(uj<=0)continue;const hd=eo(uj/.5),tl=uj<.1?0:eo((uj-.1)/.55),fade=1-Math.max(0,Math.min(1,(uj-.62)/.38));
+   if(hd-tl<.012||fade<=0)continue;const A0=e.a-H+2*H*tl,A1=e.a-H+2*H*hd,rj=R*rs[j],wm=ws[j],wf=v=>wm*Math.pow(v,.7)*(1-Math.pow(v,5));
+   for(let c=0;c<4;c++){const v0=c/4,v1=(c+1)/4,s0=A0+(A1-A0)*v0,s1=A0+(A1-A0)*v1,f=v=>wf(v0+(v1-v0)*v),al=CA[c]*fade;
+    ifStrip(g,b.x,b.y,rj,s0,s1,v=>f(v)*2.3,0xff3a0a,.24*al,5);ifStrip(g,b.x,b.y,rj,s0,s1,f,0xffa12a,.95*al,5);ifStrip(g,b.x,b.y,rj,s0,s1,v=>f(v)*.38,0xfff6d0,al,5)}}},
+ /* Vết cào trên nạn nhân: ba đường chéo hiện dần theo hướng quét — xác nhận trúng đòn */
+ scr(g,e){const q=e.tgt;if(!q)return;const u=e.age/e.dur,p=Math.min(1,u/.22),fade=1-Math.max(0,(u-.35)/.65),tx=Math.cos(e.phi+PI/2),ty=Math.sin(e.phi+PI/2),rx=Math.cos(e.phi),ry=Math.sin(e.phi),L=q.r*1.35;
+  if(u<.2)g.fillStyle(0xfff2b0,.45*(1-u/.2)).fillCircle(q.x,q.y,q.r*.95);
+  for(let j=-1;j<=1;j++){const x0=q.x+rx*j*7-tx*L,y0=q.y+ry*j*7-ty*L,x1=x0+tx*L*2*p,y1=y0+ty*L*2*p;
+   ifSlash(g,x0,y0,x1,y1,7,0xff3a0a,.3*fade);ifSlash(g,x0,y0,x1,y1,4.2,0xffa12a,.95*fade);ifSlash(g,x0,y0,x1,y1,1.8,0xfff6d0,fade)}},
+ /* Ấn nổ: 24 ngọn lửa của vòng ấn tách ra thành sóng xung kích lan ra (vòng ấn "hoá" thành vụ nổ), sáng loé ở tâm */
+ boom(g,e){const t=this.tt,N=IFD.sealMax,u=Math.min(1,e.age/.5),k=1-u,eo=1-Math.pow(1-u,3),R0=(e.tgt?e.tgt.r:20)+14,R=R0+(IFD.boomR-R0)*eo,g1=Math.sin(PI*Math.min(1,u*1.4));
+  g.fillStyle(0xffffff,.7*k*k*k).fillCircle(e.x,e.y,R*.35+12);g.fillStyle(0xff9a3c,.28*k).fillCircle(e.x,e.y,R*.9);
+  g.lineStyle(8*k+1,0xff6a1a,.85*k).strokeCircle(e.x,e.y,R);g.lineStyle(2.5*k,0xffe9a0,.95*k).strokeCircle(e.x,e.y,R*.94);
+  for(let i=0;i<N;i++){const a=-PI/2+e.rot+i*2*PI/N+u*.5;ifFlame(g,e.x+Math.cos(a)*R,e.y+Math.sin(a)*R,a,5.2+6*g1,9+20*g1,0,t*14+i*2.1,1,Math.min(1,k*2),3)}},
+ /* Cầu lửa rồng trúng đích: lửa bắn ngược về phía nguồn đạn */
+ puff(g,e){const u=e.age/e.dur,k=1-u;
+  for(let i=0;i<5;i++){const an=e.a+PI+(i-2)*.55,h=(8+18*Math.sin(PI*Math.min(1,u*1.3)))*(1-u*.4);ifFlame(g,e.x,e.y,an,9,h,0,this.tt*20+i*2.7,0,Math.min(1,k*2),3)}
+  g.lineStyle(2.5*k+.5,0xffb347,.75*k).strokeCircle(e.x,e.y,5+20*u)},
+ /* Biến hình / hạ cánh: sóng lửa lan từ chân bóng */
+ ign(g,e){const b=e.own,u=Math.min(1,e.age/e.dur),k=1-u,s=e.s||1,R=(30+110*(1-Math.pow(1-u,3)))*s,x=b.x,y=b.y;
+  g.fillStyle(0xfff2b0,.55*k*k).fillCircle(x,y,50*s*(1-u*.4));g.lineStyle(10*k,0xff5a1a,.25*k).strokeCircle(x,y,R);g.lineStyle(5*k+1,0xffd45a,.9*k).strokeCircle(x,y,R);
+  for(let i=0;i<14;i++){const a=i*2*PI/14+.3;ifFlame(g,x+Math.cos(a)*R,y+Math.sin(a)*R,a,10*k+3,(24*k+4)*s,0,this.tt*12+i*2.3,1,Math.min(1,k*1.8),3)}}
+};
 /* Trạng thái đốt của Inferno: tick + dmg (dmg thực tế truyền theo số tầng); mỗi nhịp gây sát thương của Inferno cộng 1 ấn (hook onTick của Status) */
 Status.DEFS.ifburn={n:'Hoả cước',type:'dot',c:0xff6a1a,tick:IFD.burnTick,dmg:IFD.burnDmg,fx:'ifburn',onTick:(sc,b,s)=>{if(s.src&&s.src.k==='lua')sc.ifSeal(b,s.src,IFD.sealTick)}};
-Status.FX.ifburn=(sc,g,b,fy,r,c)=>{const s=b.st.ifburn,n=(s&&s.n)||1,t=sc.tt,m=3+n*2;g.lineStyle(2,0xff7a1a,.5).strokeCircle(b.x,fy,r+3);
- for(let i=0;i<m;i++){const a=t*2.4+i*2*PI/m,px=b.x+Math.cos(a)*r*.9,py=fy+Math.sin(a)*r*.75,h=8+n*1.6+5*Math.sin(t*13+i*2.3),w=3.6;
-  g.fillStyle(0xe8420c,.85).fillTriangle(px-w,py,px+w,py,px+Math.sin(t*9+i)*2,py-h);g.fillStyle(0xffd45a,.92).fillTriangle(px-w*.5,py,px+w*.5,py,px,py-h*.6)}};
+/* Hiệu ứng đốt trên nạn nhân: lửa bốc lên từ thân, nhiều và cao hơn theo số tầng (rõ tầng đốt mà không cần chữ) */
+Status.FX.ifburn=(sc,g,b,fy,r,c)=>{const s=b.st.ifburn,n=(s&&s.n)||1,t=sc.tt,m=3+n*2;
+ for(let i=0;i<m;i++){const a=t*.7+i*2*PI/m,px=b.x+Math.cos(a)*r*.82,py=fy+Math.sin(a)*r*.62+r*.15;
+  ifFlame(g,px,py,-PI/2,5+n*.9,9+n*2.6+3*Math.sin(t*13+i*2.3),Math.cos(a)*.5,t*11+i*2.9,0,.92,2)}};
 /* Va chạm: Inferno húc trúng +4 ấn; đồng đội của Inferno húc kẻ địch đang có ấn +2 ấn (hook toàn cục Combat.watchHit, không rẽ nhánh trong Combat) */
 Combat.watchHit((sc,a,b,real)=>{if(b.dead||a.team===b.team)return;
  if(a.k==='lua'){sc.ifSeal(b,a,IFD.sealHit);return}
@@ -3389,105 +3555,158 @@ fbStep(dt,fight){for(const p of this.fb){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;const
   if(o){NetSync.emit(this,p.own,'fb.hit',p.id,p.own,o,p.x,p.y,p.vx,p.vy,p.ice?1:0,p.dm||14,p.sd||3,p.ul?1:0,p.ib?1:0);p.l=0}
   if(Math.random()<.6*dt*60)this.pp({x:p.x,y:p.y,vx:(Math.random()-.5)*40,vy:(Math.random()-.5)*40,l:.3,l0:.3,s:3+Math.random()*2,c:p.ice?(Math.random()<.5?0x7fdcff:0xffffff):(Math.random()<.5?0xff7a1a:0xffd45a)})}
  this.noRg=0;/*@LOCK:PRUNE*/prune(this.fb,p=>p.l>0);},
-fbFx(g){for(const f of this.fb){if(f.ice)g.fillStyle(0x45b8f0,.4).fillCircle(f.x,f.y,12).fillStyle(0x9fdcff,1).fillCircle(f.x,f.y,7).fillStyle(0xffffff,1).fillCircle(f.x,f.y,3.5);
- else{const B=f.ib?1.25:1;g.fillStyle(0xff5a1a,.4).fillCircle(f.x,f.y,13*B).fillStyle(0xffa12a,1).fillCircle(f.x,f.y,8*B).fillStyle(0xfff2b0,1).fillCircle(f.x,f.y,4*B);
-  if(f.ib){const m=Math.hypot(f.vx,f.vy)||1,nx=f.vx/m,ny=f.vy/m;g.fillStyle(0xff3a0a,.35).fillTriangle(f.x-ny*9,f.y+nx*9,f.x+ny*9,f.y-nx*9,f.x-nx*34,f.y-ny*34)}}}},
+/* đạn rồng = sao chổi lửa: đầu sáng + đuôi lửa cong ngược hướng bay; đạn băng/lửa của kit khác giữ kiểu cũ */
+fbFx(g){const t=this.tt;for(const f of this.fb){
+ if(f.ib){const an=Math.atan2(-f.vy,-f.vx);g.fillStyle(0xff5a1a,.2).fillCircle(f.x,f.y,18);ifFlame(g,f.x,f.y,an,15,38+4*Math.sin(t*30+f.id),0,t*18+f.id,0,.95,3);g.fillStyle(0xfff2b0,1).fillCircle(f.x,f.y,4.6).fillStyle(0xffffff,.9).fillCircle(f.x,f.y,2.4)}
+ else if(f.ice)g.fillStyle(0x45b8f0,.4).fillCircle(f.x,f.y,12).fillStyle(0x9fdcff,1).fillCircle(f.x,f.y,7).fillStyle(0xffffff,1).fillCircle(f.x,f.y,3.5);
+ else g.fillStyle(0xff5a1a,.4).fillCircle(f.x,f.y,13).fillStyle(0xffa12a,1).fillCircle(f.x,f.y,8).fillStyle(0xfff2b0,1).fillCircle(f.x,f.y,4)}},
 /* Hoả cước: đốt thêm 1 tầng (tối đa burnMax), gia hạn 3s */
 ifIgnite(t,own){if(!t||t.dead||t.air||!own)return;const s=Status.get(t,'ifburn'),n=Math.min(IFD.burnMax,((s&&s.n)||0)+1),dmg=Math.round(IFD.burnDmg*n*10)/10;
  if(this.addSt(t,'ifburn',IFD.burnT,own,{n,dmg})&&!s){this.pop(t.x,t.y-t.r-24,'ĐỐT','#ffb066');this.spark(t.x,t.y,0xff8a1f,6)}},
 /* Long phạt: gắn / cộng Ấn hoả chủng lên kẻ địch t. n=0 chỉ hiện vòng ấn (nhận sát thương từ Inferno); đủ sealMax thì nổ */
 ifSeal(t,own,n){if(!t||t.dead||t.air||!own||t.team===own.team)return;
- let s=t.ifs;if(!s||!s.own||s.own.dead)s=t.ifs={n:0,own,t0:this.tt};
- if(n<=0)return;s.n+=n;s.t0=this.tt;
+ let s=t.ifs;if(!s||!s.own||s.own.dead)s=t.ifs={n:0,pn:0,own,t0:this.tt,born:this.tt};
+ if(n<=0)return;s.pn=Math.min(IFD.sealMax,s.n|0);s.n+=n;s.t0=this.tt;
  if(s.n>=IFD.sealMax){if(this.lanS()&&!this.nsIn){if(NetSync.owns(this,own))NetSync.emit(this,own,'if.boom',t,own,Math.max(0,s.n-IFD.sealMax))/* LAN: chỉ chủ Inferno quyết định nổ (60 sát thương áp thẳng ở cả hai máy, số ấn dư lấy theo chủ) → không còn nổ đôi / giật ngược HP */}else this.ifBoom(t,s)}},
 ifBoom(t,s,rem){const own=s.own;s.n=rem===undefined?Math.max(0,s.n-IFD.sealMax):rem;
- this.ring(t.x,t.y,IFD.boomR,0xff7a1a);this.ring(t.x,t.y,IFD.boomR*.55,0xffe08a);this.spark(t.x,t.y,0xff8a2a,18);this.cameras.main.shake(200,.01);
- this.ifx.push({t:'boom',x:t.x,y:t.y,age:0,dur:.55});
+ s.pn=s.n;this.spark(t.x,t.y,0xff8a2a,12);this.cameras.main.shake(220,.011);
+ this.ifx.push({t:'boom',tgt:t,x:t.x,y:t.y,age:0,dur:.9,rot:this.tt*.45});
  const r=this.hurtAs(t,IFD.boom,own,0);
  if(r!==false){this.pop(t.x,t.y-t.r-8,Math.round(r)+'!','#ffb066');this.pop(t.x,t.y-t.r-30,'ẤN HOẢ CHỦNG NỔ','#ff9a3c')}},
 /* Vuốt đỏ rực: quạt vuốt hướng a, 20 sát thương + 10 ấn cho mọi địch trúng */
-ifClaw(b,a){const R=IFD.clawR;this.ifx.push({t:'claw',own:b,a,age:0,dur:.34});this.spark(b.x+Math.cos(a)*b.r*1.5,b.y+Math.sin(a)*b.r*1.5,0xff7a1a,10);
+ifClaw(b,a){const R=IFD.clawR;let hit=0;this.ifx.push({t:'claw',own:b,a,age:0,dur:.34});
  for(const q of this.bl){if(q.dead||q.team===b.team||q.air||q.gh>0||q.sh>0)continue;
   const dx=q.x-b.x,dy=q.y-b.y,dd=Math.hypot(dx,dy);if(dd>R+q.r)continue;
   const da=Math.abs(IFW(Math.atan2(dy,dx)-a)),pad=Math.asin(Math.min(1,q.r/Math.max(dd,q.r)));if(da>IFD.clawHalf+pad)continue;
   const r=this.hurtAs(q,IFD.clawDmg,b,0);
   if(r===false){this.pop(q.x,q.y-q.r-6,'Né!','#c9a6ff');continue}
-  this.pop(q.x,q.y-q.r-6,Math.round(r)+'!','#ffb066');this.spark(q.x,q.y,0xff7a1a,12);
+  hit=1;this.pop(q.x,q.y-q.r-6,Math.round(r)+'!','#ffb066');this.spark(q.x,q.y,0xff7a1a,8);this.ifx.push({t:'scr',tgt:q,phi:Math.atan2(dy,dx),age:0,dur:.45});
   const kk=this.kf(q),m=dd||1;q.vx+=dx/m*140*kk;q.vy+=dy/m*140*kk;
-  this.ifSeal(q,b,0);this.ifSeal(q,b,IFD.sealClaw)}},
+  this.ifSeal(q,b,0);this.ifSeal(q,b,IFD.sealClaw)}
+ if(hit)this.cameras.main.shake(110,.005)},
 /* Chân long: phun 1 cầu lửa về phía đối thủ (hơi lệch ngẫu nhiên) */
 ifBreath(b,o){const f=(o&&o!==b&&!o.dead&&o.team!==b.team)?o:null,a=(f?Math.atan2(f.y-b.y,f.x-b.x):Math.atan2(b.dy||0,b.dx||1))+(Math.random()-.5)*.16,
-  hx=b.x+Math.cos(a)*b.r*1.3,hy=b.y+Math.sin(a)*b.r*1.3;
- this.fbAdd({x:hx,y:hy,vx:Math.cos(a)*IFD.dragonV,vy:Math.sin(a)*IFD.dragonV,l:1.4,own:b,ul:1,ib:1,dm:IFD.dragonDmg});this.spark(hx,hy,0xff7a1a,2)},
+  hx=b.x+Math.cos(a)*b.r*2.1,hy=b.y+Math.sin(a)*b.r*2.1;
+ this.fbAdd({x:hx,y:hy,vx:Math.cos(a)*IFD.dragonV,vy:Math.sin(a)*IFD.dragonV,l:1.4,own:b,ul:1,ib:1,dm:IFD.dragonDmg})},
 /* mỗi bước (chỉ khi đánh): để lại nút lửa, kiểm tra địch chạm lửa, tuổi hiệu ứng */
 ifStep(dt){for(const q of this.bl)if(q.ifcd>0)q.ifcd-=dt;
  for(const b of this.bl){if(b.k!=='lua'||b.dead)continue;
-  if(b.air||this.ph!=='fight'){b.ifpx=undefined;continue}
+  if(b.air||this.ph!=='fight'){b.ifpx=undefined;b.iflast=null;continue}
   if(b.ifpx===undefined){b.ifpx=b.x;b.ifpy=b.y;continue}
-  if(Math.hypot(b.x-b.ifpx,b.y-b.ifpy)>=IFD.trailGap){this.ifl.push({x:b.x,y:b.y,l:IFD.trailLife,l0:IFD.trailLife,own:b,ph:Math.random()*6.28});b.ifpx=b.x;b.ifpy=b.y}}
+  if(Math.hypot(b.x-b.ifpx,b.y-b.ifpy)>=IFD.trailGap){const nn={x:b.x,y:b.y,l:IFD.trailLife,l0:IFD.trailLife,own:b,ph:Math.random()*6.28,fl:0,pv:(b.iflast&&b.iflast.l>0)?b.iflast:null};this.ifl.push(nn);b.iflast=nn;b.ifpx=b.x;b.ifpy=b.y}}
  if(this.ifl.length>IFD.trailMax)this.ifl.splice(0,this.ifl.length-IFD.trailMax);
- for(const n of this.ifl){n.l-=dt;if(n.l<=0)continue;
+ for(const n of this.ifl){n.l-=dt;if(n.fl>0)n.fl-=dt;if(n.pv&&n.pv.l<=0)n.pv=null;if(n.l<=0)continue;
   for(const q of this.bl){if(q.dead||q.team===n.own.team||q.air||q.gh>0||q.sh>0||q.ifcd>0)continue;
-   if(Math.hypot(q.x-n.x,q.y-n.y)<IFD.trailR+q.r*.7){q.ifcd=IFD.igCd;this.ifIgnite(q,n.own)}}}
+   if(Math.hypot(q.x-n.x,q.y-n.y)<IFD.trailR+q.r*.7){q.ifcd=IFD.igCd;n.fl=.25;this.ifIgnite(q,n.own)}}}
  prune(this.ifl,n=>n.l>0);
- for(const e of this.ifx)e.age+=dt;prune(this.ifx,e=>e.age<e.dur)},
-/* dải lửa trên sàn (lớp floor, vẽ dưới bóng) */
+ if(this.ifl.length&&Math.random()<dt*9){const n=this.ifl[Math.random()*this.ifl.length|0];if(n.l>n.l0*.3)this.pp({x:n.x+(Math.random()-.5)*10,y:n.y,vx:(Math.random()-.5)*18,vy:-(34+Math.random()*30),l:.9,l0:.9,s:2+Math.random()*1.5,c:Math.random()<.5?0xff7a1a:0xffd45a})}
+ for(const e of this.ifx)e.age+=dt;
+ prune(this.ifx,e=>e.age<e.dur)},
+/* dải lửa trên sàn (lớp floor, vẽ dưới bóng): vệt cháy sém liên tục + lõi than hồng; lửa bùng lúc mới đốt, thấp dần, cuối cùng chỉ còn than hồng và vệt sém */
 ifFloor(g,p){if(p!=='fight'&&p!=='res')return;const t=this.tt,R=IFD.trailR;
- for(const n of this.ifl){const u=Math.max(0,n.l/n.l0),a=Math.min(1,u*2.2);
-  g.fillStyle(0x3a0d05,.35*a).fillCircle(n.x,n.y,R*.95);g.fillStyle(0xff4a14,.4*a).fillCircle(n.x,n.y,R*.7);g.fillStyle(0xffa12a,.55*a).fillCircle(n.x,n.y,R*.42);
-  for(let i=0;i<3;i++){const an=n.ph+i*2.094,bx=n.x+Math.cos(an)*R*.45,by=n.y+Math.sin(an)*R*.3,h=(10+7*Math.sin(t*11+n.ph*3+i*2))*(.5+.5*u),w=4;
-   g.fillStyle(0xe8420c,.8*a).fillTriangle(bx-w,by,bx+w,by,bx+Math.sin(t*8+i)*2,by-h);g.fillStyle(0xffd45a,.9*a).fillTriangle(bx-w*.5,by,bx+w*.5,by,bx,by-h*.6)}}},
-/* vòng Ấn hoả chủng (24 ngọn lửa quanh nạn nhân) + vệt vuốt + vụ nổ ấn */
+ for(const e of this.ifx)if(e.t==='boom'){const u=e.age/.9;if(u<1){const k=1-u;g.fillStyle(0x1a0705,.5*k).fillCircle(e.x,e.y,IFD.boomR*.5*(.7+.3*Math.min(1,u*4)));g.lineStyle(2,0xff6a1a,.5*k*k).strokeCircle(e.x,e.y,IFD.boomR*.5)}}
+ const N=this.ifl;
+ for(const n of N){const u=Math.max(0,n.l/n.l0),heat=Math.min(1,u*1.7),ca=.42*Math.min(1,n.l/.8),q=n.pv;
+  if(q&&q.l>0&&Math.hypot(n.x-q.x,n.y-q.y)<48){
+   g.lineStyle(R*1.6,0x180604,ca).lineBetween(q.x,q.y,n.x,n.y);
+   if(heat>.02){g.lineStyle(R*1.05,0xc2260e,.34*heat).lineBetween(q.x,q.y,n.x,n.y);g.lineStyle(R*.55,0xff7a1a,.55*heat*(.85+.15*Math.sin(t*10+n.ph))).lineBetween(q.x,q.y,n.x,n.y);if(heat>.55)g.lineStyle(R*.22,0xffe9a0,.5*heat*heat).lineBetween(q.x,q.y,n.x,n.y)}}
+  else{g.fillStyle(0x180604,ca).fillCircle(n.x,n.y,R*.8);if(heat>.02)g.fillStyle(0xff7a1a,.5*heat).fillCircle(n.x,n.y,R*.42)}
+  if(heat<.35){const em=.5+.5*Math.sin(t*6+n.ph*3);g.fillStyle(0xff7a1a,.75*(1-heat/.35)*em).fillCircle(n.x+Math.cos(n.ph)*R*.25,n.y+Math.sin(n.ph)*R*.2,R*.16)}}
+ for(let ni=0;ni<N.length;ni++){const n=N[ni],u=Math.max(0,n.l/n.l0),heat=Math.min(1,u*1.7),grow=Math.min(1,(n.l0-n.l)/.14);
+  if(heat>.15&&(ni&1)===0){const hh=R*2.1*grow*(.4+.6*heat)*(.8+.2*Math.sin(n.ph*3));
+   ifFlame(g,n.x,n.y+R*.2,-PI/2,R*1.5*(.7+.3*heat),hh,.35*Math.sin(t*2+n.ph),t*11+n.ph*5,0,.95*Math.min(1,heat*1.4),heat>.6?3:2)}
+  if(n.fl>0){const f=n.fl/.25;g.lineStyle(3,0xffd45a,.8*f).strokeCircle(n.x,n.y,R*(.8+1.4*(1-f)));g.fillStyle(0xfff2b0,.4*f).fillCircle(n.x,n.y,R*.9)}}},
+/* thế giới: vòng Ấn hoả chủng + hiệu ứng theo loại */
 ifFx(g){if(this.ph!=='fight')return;const t=this.tt,N=IFD.sealMax;
- for(const b of this.bl){const s=b.ifs;if(!s||b.dead)continue;const n=Math.min(N,s.n|0),R=b.r+17,rot=t*.5,warn=n>=N-4,pl=Math.max(0,1-(t-s.t0)*3);
-  g.lineStyle(1.5,0xff7a1a,.22+.2*pl).strokeCircle(b.x,b.y,R);
-  for(let i=0;i<N;i++){const a=-PI/2+rot+i*2*PI/N,ca=Math.cos(a),sa=Math.sin(a),px=b.x+ca*R,py=b.y+sa*R;
-   if(i<n){const h=7+3*Math.sin(t*12+i*1.7)+(warn?3:0)+(i===n-1?3*pl:0),w=2.7,tx=px+ca*h,ty=py+sa*h;
-    g.fillStyle(warn?0xff2a10:0xe8420c,.95).fillTriangle(px-sa*w,py+ca*w,px+sa*w,py-ca*w,tx,ty);
-    g.fillStyle(0xffd45a,.95).fillTriangle(px-sa*w*.5,py+ca*w*.5,px+sa*w*.5,py-ca*w*.5,px+ca*h*.62,py+sa*h*.62)}
-   else g.fillStyle(0x6a2a14,.55).fillCircle(px,py,1.7)}}
- for(const e of this.ifx){const u=Math.min(1,e.age/e.dur);
-  if(e.t==='claw'){const b=e.own,R=IFD.clawR,H=IFD.clawHalf,ea=1-Math.pow(1-Math.min(1,u*1.7),3),a1=e.a-H,a2=e.a-H+2*H*ea,al=1-Math.max(0,(u-.35)/.65),rr=[.5,.76,1];
-   for(let j=0;j<3;j++){const rj=R*rr[j];g.lineStyle(11-2*j,0xff4a14,.3*al).beginPath().arc(b.x,b.y,rj,a1,a2).strokePath();
-    g.lineStyle(6-j,0xffb347,.85*al).beginPath().arc(b.x,b.y,rj,a1,a2).strokePath();g.lineStyle(2,0xffffff,.95*al).beginPath().arc(b.x,b.y,rj,a1,a2).strokePath();
-    const tx=b.x+Math.cos(a2)*rj,ty=b.y+Math.sin(a2)*rj,ca=Math.cos(a2+PI/2),sa=Math.sin(a2+PI/2);g.fillStyle(0xfff2b0,.9*al).fillTriangle(tx-ca*5,ty-sa*5,tx+ca*5,ty+sa*5,tx+Math.cos(a2)*10,ty+Math.sin(a2)*10)}}
-  else if(e.t==='boom'){const k=1-u,R=IFD.boomR*(1-Math.pow(1-u,3));
-   g.fillStyle(0xffe08a,.5*k).fillCircle(e.x,e.y,R*.45);g.lineStyle(5*k+1,0xff7a1a,.9*k).strokeCircle(e.x,e.y,R);g.lineStyle(2,0xffffff,.8*k).strokeCircle(e.x,e.y,R*.7);
-   for(let i=0;i<10;i++){const a=i*PI/5+u*.8,ca=Math.cos(a),sa=Math.sin(a),r0=R*.5,r1=R*(.95+.2*Math.sin(i*3+t*10));
-    g.fillStyle(i%2?0xffd45a:0xff5a1a,.8*k).fillTriangle(e.x+ca*r0-sa*6,e.y+sa*r0+ca*6,e.x+ca*r0+sa*6,e.y+sa*r0-ca*6,e.x+ca*r1,e.y+sa*r1)}}}},
-/* hình rồng khi ult: back = đuôi + hai cánh vỗ, front = đầu rồng ngoảnh theo hướng bay */
-ifDragon(g,b,fy,r,al,front){if(!(b.ut>0&&b.air))return;
- const t=this.tt,hx=b.dx||1,hy=b.dy||0,px=-hy,py=hx,flap=Math.sin(t*10),F=.78+.22*flap,L=(f,o)=>[b.x+hx*f*r+px*o*r,fy+hy*f*r+py*o*r],
-  poly=(pts,c,a)=>{g.fillStyle(c,a).beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath().fillPath()};
+ for(const b of this.bl){const s=b.ifs;if(!s||b.dead)continue;
+  const n=Math.min(N,s.n|0),pn=Math.min(N,s.pn|0),fade=Math.min(1,(t-(s.born===undefined?s.t0:s.born))/.25),warn=n>=N-5,pul=.5+.5*Math.sin(t*(warn?16:6)),R=b.r+17-(n/N)*3,rot=t*.45;
+  g.lineStyle(1.4,0xff7a1a,(.16+(warn?.12*pul:0))*fade).strokeCircle(b.x,b.y,R);
+  if(warn)g.lineStyle(2.5,0xffd45a,.4*pul*fade).strokeCircle(b.x,b.y,R-5-4*pul);
+  for(let i=0;i<N;i++){const a=-PI/2+rot+i*2*PI/N,x=b.x+Math.cos(a)*R,y=b.y+Math.sin(a)*R;
+   if(i<n){const nw=i>=pn,bn=nw?Math.min(1,(t-s.t0)/.2):1,sz=bn<1?(1-Math.pow(1-bn,3))*(1+.5*(1-bn)):1,h=(9+2.5*Math.sin(t*11+i*1.9)+(warn?2.5:0))*sz;
+    ifFlame(g,x,y,a,5.2*sz,h,Math.sin(t*3+i)*.4,t*10+i*2.1,warn?1:0,fade,warn?3:2);
+    if(nw&&bn<1)g.fillStyle(0xfff2b0,.7*(1-bn)).fillCircle(x,y,3+5*bn)}
+   else g.fillStyle(0x6a2a14,.5*fade).fillCircle(x,y,1.5)}}
+ for(const e of this.ifx){const D=IFE[e.t];if(D)D.call(this,g,e)}},
+/* ngoại hình Inferno: thân đỏ thẫm, lõi tối với 5 vết nứt dung nham phát sáng, ngọn lửa 3 lớp ở tâm (xoay theo bóng lăn, chập chờn theo thời gian) */
+ifFace(g,x,y,r,al,a){const t=this.tt||0,cx=Math.cos(a),sx=Math.sin(a),P=(u,v)=>[x+(u*cx-v*sx)*r,y+(u*sx+v*cx)*r];
+ g.fillStyle(0x2a0604,.55*al).fillCircle(x,y,r*.8);
+ for(let i=0;i<5;i++){const q=i*1.2566+.35,pts=[P(Math.cos(q)*.26,Math.sin(q)*.26),P(Math.cos(q+.16)*.52,Math.sin(q+.16)*.52),P(Math.cos(q-.06)*.68,Math.sin(q-.06)*.68),P(Math.cos(q+.1)*.88,Math.sin(q+.1)*.88)];
+  for(let j=0;j<2;j++){g.lineStyle(r*(j?.035:.085),j?0xfff0b0:0xff7a1a,(j?.95:.8)*al);for(let k=1;k<pts.length;k++)g.lineBetween(pts[k-1][0],pts[k-1][1],pts[k][0],pts[k][1])}}
+ const b0=P(0,.42);ifFlame(g,b0[0],b0[1],a-PI/2,r*.78,r*1.1,0,t*9,0,al,3)},
+/* đôi cánh rồng (dùng chung cho dạng rồng khi ult và dáng thường phía sau Inferno): vai → cổ tay → 4 ngón; màng nối đỉnh ngón bằng mép lượn; mỗi ngón trễ pha để cánh vỗ mềm.
+ h = hướng đầu · wv = pha vỗ · bs = độ mở nền · am = biên độ vỗ · z = tỉ lệ kích thước */
+ifWings(g,x,fy,r,al,h,wv,bs,am,z){const hx=Math.cos(h),hy=Math.sin(h),px=-hy,py=hx,L=(f,o)=>[x+(hx*f+px*o)*r*z,fy+(hy*f+py*o)*r*z],
+  poly=(pts,c,a)=>{g.fillStyle(c,a).beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath().fillPath()},
+  ln=(p,q,w,c,a)=>g.lineStyle(w,c,a).lineBetween(p[0],p[1],q[0],q[1]),
+  sp=k=>bs+am*Math.sin(wv-k*.28),PH=[.05,.42,.8,1.15],LN=[2.5,2.7,2.2,1.5];
+  for(const sd of[-1,1]){const S=(f,o)=>L(f,o*sd),s0=sp(0),Sh=S(.25,.55),Wr=S(.05-.25*(1-s0),1+1.15*s0),Rt=S(-.85,.5),T=[];
+  for(let k=0;k<4;k++){const sk=.55+.45*sp(k+1),a=PH[k],lk=LN[k]*sk;T.push(S(.05-.25*(1-s0)-Math.sin(a)*lk,1+1.15*s0+Math.cos(a)*lk))}
+  const sc=(A,B)=>{const m=[(A[0]+B[0])/2,(A[1]+B[1])/2];return[m[0]+(Wr[0]-m[0])*.2,m[1]+(Wr[1]-m[1])*.2]},
+   mem=[Sh,Wr,T[0],sc(T[0],T[1]),T[1],sc(T[1],T[2]),T[2],sc(T[2],T[3]),T[3],Rt];
+  poly(mem,0x6e0f0c,.94*al);poly(mem.map(p=>[p[0]+(Sh[0]-p[0])*.35,p[1]+(Sh[1]-p[1])*.35]),0xb02a12,.55*al);
+  for(let k=0;k<3;k++)ln(Wr,sc(T[k],T[k+1]),1.2,0xff7a1a,.3*al);
+  ln(Sh,Wr,3.4,0xffb347,.95*al);ln(Sh,Wr,1.2,0xfff2b0,.6*al);
+  for(const p of T){ln(Wr,p,2.4,0xffb347,.95*al);ln(Wr,p,1,0xfff2b0,.5*al)}
+  g.fillStyle(0xfff2b0,.95*al).fillCircle(Wr[0],Wr[1],r*.1);for(const p of[T[0],T[3]])g.fillStyle(0xfff2b0,.95*al).fillCircle(p[0],p[1],2.4)}},
+/* hình rồng khi ult. Vẽ hai lượt: lượt sau-bóng (đuôi + hai cánh có xương ngón và mép lượn) và lượt trước-bóng (đầu, sừng, mắt, hàm). Cả thân hướng về đối thủ (b.ifh); hàm hé và miệng sáng dần theo nhịp bắn */
+ifDragon(g,b,fy,r0,al,front){if(!(b.ut>0&&b.air))return;
+ const el=IFD.dragonT-b.ut,e=Math.max(0,Math.min(1,el/.35,b.ut/.35)),s=e>=1?1:Math.max(0,1+2.7*Math.pow(e-1,3)+1.7*Math.pow(e-1,2)),r=r0*s,t=this.tt,
+  h=(b.ifh===undefined)?Math.atan2(b.dy||0,b.dx||1):b.ifh,hx=Math.cos(h),hy=Math.sin(h),px=-hy,py=hx,
+  L=(f,o)=>[b.x+hx*f*r+px*o*r,fy+hy*f*r+py*o*r],
+  poly=(pts,c,a)=>{g.fillStyle(c,a).beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath().fillPath()},
+  ln=(p,q,w,c,a)=>g.lineStyle(w,c,a).lineBetween(p[0],p[1],q[0],q[1]);
+ if(r<2)return;
  if(!front){
-  for(let i=0;i<9;i++){const u=i/9,w=Math.sin(t*6-i*.7)*.35*u,p=L(-.7-i*.55,w);g.fillStyle(i%2?0x9a1a12:0x7a1410,.95*al).fillCircle(p[0],p[1],r*(.62-.45*u));if(i%3===0)g.fillStyle(0xffb347,.9*al).fillTriangle(p[0]-py*r*.1,p[1]+px*r*.1,p[0]+py*r*.1,p[1]-px*r*.1,p[0]+px*r*.45,p[1]+py*r*.45)}
-  for(const sd of[-1,1]){const S=(f,o)=>L(f,o*sd),a0=S(.2,.5),a1=S(.35,2.1*F),a2=S(-.4,3.3*F),a3=S(-1.3,2.9*F),a4=S(-1.7,2.0*F),a5=S(-1.6,1.0*F),a6=S(-.9,.5);
-   poly([a0,a1,a2,a3,a4,a5,a6],0x7a1410,.92*al);poly([a0,S(.1,1.7*F),S(-.5,2.6*F),S(-1.1,2.2*F),S(-1.2,1.1*F),a6],0xd2481a,.55*al);
-   for(const p of[a2,a3,a4,a5]){g.lineStyle(2.4,0xffb347,.95*al).lineBetween(a0[0],a0[1],p[0],p[1])}g.lineStyle(2.4,0xffb347,.95*al).lineBetween(a0[0],a0[1],a1[0],a1[1]).lineBetween(a1[0],a1[1],a2[0],a2[1]);
-   g.fillStyle(0xfff2b0,.95*al).fillCircle(a2[0],a2[1],2.6)}}
+  /* đuôi: 10 đốt thon dần, sóng lan từ gốc ra ngọn, ngọn đuôi bốc lửa */
+  let last=null;
+  for(let i=0;i<10;i++){const u=i/9,w=Math.sin(t*5-i*.65)*(.1+.55*u),p=L(-.8-i*.62,w),rad=r*(.58-.42*u);last=p;
+   g.fillStyle(i%2?0x8a1610:0x6e0f0c,.96*al).fillCircle(p[0],p[1],rad);g.fillStyle(0xe0512a,.8*al).fillCircle(p[0]+px*rad*.18,p[1]+py*rad*.18,rad*.45);if(i%2===0)g.fillStyle(0xffb347,.9*al).fillCircle(p[0],p[1],rad*.2)}
+  ifFlame(g,last[0],last[1],Math.atan2(-hy,-hx),r*.55,r*1.5,Math.sin(t*4)*.5,t*13,0,.95*al,3);
+  this.ifWings(g,b.x,fy,r,al,h,t*9,.62,.38,1)}
  else{
-  const br=b.ifgt<IFD.dragonGap*.5?1:.35,hd=[L(.35,-.62),L(1.05,-.52),L(1.95,-.2),L(1.95,.2),L(1.05,.52),L(.35,.62)];
-  for(const sd of[-1,1]){g.lineStyle(4,0xfff2b0,.95*al).lineBetween(...L(.45,.5*sd),...L(-.35,1.2*sd)).lineBetween(...L(-.35,1.2*sd),...L(-.9,1.1*sd))}
-  poly(hd,0xa81f14,.97*al);poly([L(.5,-.35),L(1.4,-.28),L(1.9,-.1),L(1.9,.1),L(1.4,.28),L(.5,.35)],0xe0512a,.75*al);
-  for(const sd of[-1,1]){const e=L(1.0,.34*sd);g.fillStyle(0xfff2b0,al).fillCircle(e[0],e[1],r*.17);g.fillStyle(0x2a0805,al).fillCircle(e[0],e[1],r*.07);const nz=L(1.8,.12*sd);g.fillStyle(0x2a0805,.9*al).fillCircle(nz[0],nz[1],r*.05)}
-  const m=L(2.05,0);g.fillStyle(0xff7a1a,.45*br*al).fillCircle(m[0],m[1],r*.55);g.fillStyle(0xffe08a,.8*br*al).fillCircle(m[0],m[1],r*.28)}},
+  const c=b.ifgt===undefined?0:1-Math.max(0,Math.min(1,b.ifgt/IFD.dragonGap)),jo=.1+.55*c*c,glow=.2+.8*c;
+  /* sừng cong ra sau, gai má */
+  for(const sd of[-1,1]){const A=L(.45,.6*sd),B=L(-.1,1.05*sd),C=L(-.7,1.15*sd);ln(A,B,4.6,0xe9d6a8,.97*al);ln(B,C,3,0xe9d6a8,.97*al);ln(A,B,1.6,0xfff6d8,.8*al);
+   poly([L(.85,.7*sd),L(.55,1.05*sd),L(1.05,.85*sd)],0xc2431a,.95*al)}
+  /* hộp sọ + mõm */
+  const sk=[L(.2,-.7),L(.75,-.78),L(1.3,-.55),L(1.95,-.28),L(2.25,-.14),L(2.25,.14),L(1.95,.28),L(1.3,.55),L(.75,.78),L(.2,.7)];
+  poly(sk,0x9a1a12,.98*al);poly([L(.5,-.35),L(1.4,-.28),L(1.95,-.1),L(1.95,.1),L(1.4,.28),L(.5,.35)],0xe0512a,.7*al);
+  /* hàm dưới hé theo nhịp bắn, miệng sáng dần */
+  for(const sd of[-1,1]){ln(L(.8,.55*sd),L(2.15,(.2+.45*jo)*sd),4,0xc2431a,.97*al);ln(L(1.3,-.5*sd*0),L(1.3,0),0,0,0)}
+  const m=L(2.2,0);g.fillStyle(0xff5a1a,.35*glow*al).fillCircle(m[0],m[1],r*(.3+.5*c));g.fillStyle(0xffe9a0,.85*glow*al).fillCircle(m[0],m[1],r*(.1+.24*c));
+  if(c>.55)ifFlame(g,m[0],m[1],h,r*.5*c,r*(.5+1.1*c),0,t*20,0,.9*al,3);
+  /* gờ mày + mắt khe */
+  for(const sd of[-1,1]){ln(L(.9,.62*sd),L(1.4,.3*sd),3,0x5a0d0a,.95*al);const E=L(1.15,.4*sd);g.fillStyle(0xffd45a,al).fillCircle(E[0],E[1],r*.14);ln(L(1.06,.4*sd),L(1.26,.4*sd),2,0x1a0503,al)}}
+ },
 airLift(b){if(!(b.ut>0))return undefined;const el=IFD.dragonT-b.ut;return IFD.lift*Math.max(0,Math.min(1,el/.35,b.ut/.35))}
 }})()});
 
+NetSync.def('if.boom',function(t,own,rem){if(!t||!own||t.dead)return;let s=t.ifs;if(!s||!s.own||s.own.dead)s=t.ifs={n:0,pn:0,own,t0:this.tt,born:this.tt};this.ifBoom(t,s,Number.isFinite(rem)?rem:undefined)});/* sự kiện nổ Ấn hoả chủng do chủ Inferno quyết định */
 NetSync.hook('ifClaw',b=>b);/* LAN: chỉ chủ Inferno quyết định trúng Vuốt đỏ rực (20 sát thương + 10 ấn) */
 NetSync.def('fb.hit',function(id,own,o,px,py,vx,vy,ice,dm,sd,ul,ib){const p=NetSync.byId(this.fb,id);if(p)p.l=0;if(!own||!o||o.dead)return;
  this.noRg=ul|0;this.am=own.dm>0?2:1;const fr=this.hurt(o,dm,own);this.am=1;this.noRg=0;
  if(fr!==false){if(!ib){o.vx+=vx*.25;o.vy+=vy*.25}
   if(ice)this.addSt(o,'slow',sd,own);else if(ib){this.ifSeal(o,own,0);this.ifIgnite(o,own)}else this.addSt(o,'burn',3,own);this.pop(o.x,o.y-o.r-6,Math.round(fr),ice?'#bfeaff':'#ffb066')}
- this.spark(px,py,ice?0x9fdcff:0xff8a2a,ib?8:16);if(!ib)this.cameras.main.shake(120,.006)});
+ if(ib)this.ifx.push({t:'puff',x:px,y:py,a:Math.atan2(vy,vx),age:0,dur:.3});
+ else{this.spark(px,py,ice?0x9fdcff:0xff8a2a,16);this.cameras.main.shake(120,.006)}});
 /* ----- Kỹ năng / ult (Skills.def) ----- */
 Skills.def('lua',{
   lanPre:function(b,pt){if(pt&&(pt.aim||Number.isFinite(pt.ang)))return undefined;const o=this.foe(b);if(!o||o===b)return undefined;return Object.assign({},pt,{ang:+Math.atan2(o.y-b.y,o.x-b.x).toFixed(4)})},
   cast:function(b,o,dir,pt,d,k){const a=(pt&&Number.isFinite(pt.ang))?pt.ang:(pt&&pt.aim)?Math.atan2(dir.y,dir.x):Math.atan2(o.y-b.y,o.x-b.x);this.ifClaw(b,a)},
-  ult:function(b,o,cm,u,k){this.clrSt(b);b.ut=IFD.dragonT;b.air=1;b.ifgt=.3;b.ifpx=undefined;
-   this.ring(b.x,b.y,110,0xff7a1a);this.ring(b.x,b.y,60,0xffd45a);this.spark(b.x,b.y,0xff7a1a,22);cm.shake(260,.012);this.pop(b.x,b.y-b.r-34,'RỒNG!','#ffb066')},
-  endUlt:function(b){b.air=0;b.ifpx=undefined;this.ring(b.x,b.y,90,0xff7a1a);this.spark(b.x,b.y,0xffd45a,16);this.cameras.main.shake(160,.008)},
-  tick:function(b,o,dt){if(b.dead||!(b.ut>0&&b.air))return;b.ifgt-=dt;let n=0;while(b.ifgt<=0&&n++<3){b.ifgt+=IFD.dragonGap;this.ifBreath(b,o)}},
+  ult:function(b,o,cm,u,k){this.clrSt(b);b.ut=IFD.dragonT;b.air=1;b.ifgt=.3;b.ifpx=undefined;b.ifh=Math.atan2(b.dy||0,b.dx||1);
+   this.ifx.push({t:'ign',own:b,age:0,dur:.6,s:1});cm.shake(260,.012);this.pop(b.x,b.y-b.r-34,'RỒNG!','#ffb066')},
+  endUlt:function(b){b.air=0;b.ifpx=undefined;b.ifh=undefined;this.ifx.push({t:'ign',own:b,age:0,dur:.45,s:.65});this.cameras.main.shake(160,.008)},
+  tick:function(b,o,dt){if(b.dead||!(b.ut>0&&b.air))return;
+   const f=(o&&o!==b&&!o.dead&&o.team!==b.team)?o:null,ta=f?Math.atan2(f.y-b.y,f.x-b.x):Math.atan2(b.dy||0,b.dx||1);
+   b.ifh=(b.ifh===undefined)?ta:b.ifh+IFW(ta-b.ifh)*Math.min(1,dt*9);
+   b.ifgt-=dt;let n=0;while(b.ifgt<=0&&n++<3){b.ifgt+=IFD.dragonGap;this.ifBreath(b,o)}
+   if(Math.random()<dt*14){const a=b.ifh+PI,d=b.r*3.4;this.pp({x:b.x+Math.cos(a)*d+(Math.random()-.5)*8,y:b.y+Math.sin(a)*d+(Math.random()-.5)*8,vx:Math.cos(a)*20+(Math.random()-.5)*30,vy:Math.sin(a)*20-30,l:.7,l0:.7,s:2+Math.random()*1.5,c:Math.random()<.5?0xff7a1a:0xffd45a})}},
+  trailCol:function(b){return 0xff8a2a},
+  /* sau lưng bóng (chỉ khi không ult — ult dùng hình rồng đầy đủ): đôi cánh rồng vỗ chậm + mào lửa 5 ngọn mọc từ nửa trên của vành */
+  idleAura:function(g,b,fy,r){const t=this.tt,e=Math.min(1,b.sp),al=Math.min(1,e*2)*b.al*(b.gh>0?.35:1);
+   this.ifWings(g,b.x,fy,r,al,Math.atan2(b.dy||0,b.dx||1),t*4.5,.74,.2,.66);/* đôi cánh rồng gấp hờ sau lưng, vỗ chậm */
+   for(let i=0;i<5;i++){const u=(i-2)/2,a=-PI/2+u*.95,h=r*(.55+.25*(1-Math.abs(u)))*(.85+.15*Math.sin(t*11+i*2.1));ifFlame(g,b.x+Math.cos(a)*r*.92,fy+Math.sin(a)*r*.92,-PI/2+u*.5,r*.42,h,u*.4+Math.sin(t*2+i)*.2,t*10+i*2.3,0,.9,3)}},
   accMul:function(b){return b.ut>0&&b.air?IFD.dragonSpd:1},
   capMul:function(b){return b.ut>0&&b.air?IFD.dragonSpd:1},
   airLift:function(b){return this.airLift(b)}
@@ -3498,7 +3717,9 @@ Skills.def('lua',{aimPt:function(b,d,L){return {aim:1}}});
 Skills.def('lua',{aimLen:function(){return 260}});
 /* ----- Hook vẽ bóng ----- */
 Skills.def('lua',{
-  ultAura:function(g,b,fy,r){const p=.5+.5*Math.sin(this.tt*12);g.fillStyle(0xff5a1a,.16+.08*p).fillCircle(b.x,fy,r*2.5).fillStyle(0xffa12a,.2).fillCircle(b.x,fy,r*1.7)},
+  /* hào quang rồng: quầng nhiệt + 5 đốm lửa quay quanh (đuôi lửa ngược chiều quay) */
+  ultAura:function(g,b,fy,r){const t=this.tt,p=.5+.5*Math.sin(t*10);g.fillStyle(0xff4a14,.13).fillCircle(b.x,fy,r*2.7).fillStyle(0xff8a1f,.15).fillCircle(b.x,fy,r*1.8);g.lineStyle(2,0xffd45a,.3+.25*p).strokeCircle(b.x,fy,r*2.1+3*p);
+   for(let i=0;i<5;i++){const a=t*2.2+i*2*PI/5;ifFlame(g,b.x+Math.cos(a)*r*2.15,fy+Math.sin(a)*r*2.15,a-PI/2,6,15,0,t*14+i*2,0,.9,3)}},
   drawBack:function(g,b,fy,r,al){this.ifDragon(g,b,fy,r,al,false)},
   drawTop:function(g,b,fy,r,al){this.ifDragon(g,b,fy,r,al,true)}
 });
@@ -4928,8 +5149,8 @@ deco(g,k,x,y,r,al,a){const c2=T[k].c2,cx=Math.cos(a),sx=Math.sin(a),P=(u,v)=>[x+
   case'steel':L(-.75,0,.75,0,.11,c2,.4);L(0,-.75,0,.75,.11,c2,.4);[[.5,.5],[-.5,.5],[.5,-.5],[-.5,-.5]].forEach(q=>D(q[0],q[1],.08,0xffffff,.75));g.lineStyle(r*.07,c2,.45*al).strokeCircle(x,y,r*.8);break;
   case'thief':L(-.9,-.12,.9,-.12,.4,0x1a1020,.85);L(-.5,-.12,-.16,-.12,.11,0xfff2b0,.95);L(.16,-.12,.5,-.12,.11,0xfff2b0,.95);break;
   case'dien':Y([[.15,-.8],[-.35,.08],[.02,.08],[-.15,.8],[.38,-.14],[.06,-.14]],0xfff3a0,.95);break;
-  case'doc':D(-.38,-.28,.22,0x1d6b2c,.6);D(.36,.12,.16,0x1d6b2c,.6);D(-.1,.46,.12,0x1d6b2c,.6);D(.42,-.42,.09,0xd8ffb8,.7);D(-.4,-.34,.07,0xd8ffb8,.6);break;
-  case'lua':Y([[0,-.8],[.42,-.1],[.26,.5],[0,.72],[-.26,.5],[-.42,-.1]],0xff9a3c,.92);Y([[0,-.8],[.42,-.1],[.26,.5],[0,.72],[-.26,.5],[-.42,-.1]],0xffe27a,.95,.52);break;
+  case'doc':this.plgFace(g,x,y,r,al,a);break;
+  case'lua':this.ifFace(g,x,y,r,al,a);break;
   case'reaper':L(-.6,.6,.4,-.5,.11,0x2a0a14,.9);L(-.6,.6,.4,-.5,.04,c2,.5);Y([[.3,-.6],[.98,-.42],[.8,.02],[.58,-.28],[.34,-.3]],0xffd0da,.95);D(0,0,.15,0xff2040,.9);g.lineStyle(r*.06,c2,.5*al).strokeCircle(x,y,r*.8);break;
   case'magic':D(0,0,.72,0x120a22,.9);D(0,0,.64,0x2a1650,1);D(0,0,.4,0x3f2380,1);g.lineStyle(r*.11,0xffd45a,.95*al).strokeCircle(x,y,r*.42);D(-.1,-.1,.14,0xffffff,.18);L(.14,-.56,.4,-.3,.2,0xffffff,.97);D(.27,-.43,.055,0xe8284a,.95);Y([[-.3,.12],[-.23,.27],[-.08,.34],[-.23,.41],[-.3,.56],[-.37,.41],[-.52,.34],[-.37,.27]],0xfff3a0,.95);break;
    case'jugg':D(0,0,.78,0x1d212b,.9);for(let i=0;i<8;i++){const q=i*PI/4;D(Math.cos(q)*.56,Math.sin(q)*.56,.085,0xcfd6e6,.9)}L(-.4,0,.4,0,.1,c2,.55);L(0,-.4,0,.4,.1,c2,.55);D(0,0,.2,0x8d96a8,.95);D(0,0,.09,0x15181f,.95);g.lineStyle(r*.08,0x8d96a8,.6*al).strokeCircle(x,y,r*.7);break;
@@ -5088,7 +5309,7 @@ trainUI(){this.pracInit()},
 start(){this.m22=false;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.newRound()},
 start2(){this.m22=true;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.newRound()},
 newRound(){
- if(this.lan){this.lan.hits=[];this.lan.rhit=null;this.lan.rq=[];this.lan.utT=0;this.lan.castT=0;this.lan.hold=0;this.lan.nitOn=false}this.lanHitT=0;this.lanQ=[];this.nsMap=new Map();this._nsg=0;
+ if(this.lan){this.lan.hits=[];this.lan.rhit=null;this.lan.hq=[];this.lan.rq=0;this.lan.utT=0;this.lan.castT=0;this.lan.hold=0;this.lan.nitOn=false}this.lanHitT=0;this.lanQ=[];this.nsMap=new Map();this._nsg=0;
  this.setMode(false);this.kill(this.sui);this.sui=[];this.psy=0;this.round++;let seed=0;
  if(this.lanGs()&&this.lan.am){this.ar=this.lan.am.ar;this.mod=this.lan.am.mod;seed=this.lan.am.seed}
  else{seed=(Math.random()*0xffffffff)>>>0;RNG.free();this.ar=rnd(ARS);this.mod=rnd(MODS)}
@@ -5459,7 +5680,7 @@ const ICE=window.BD_ICE_SERVERS||[{urls:'stun:stun.relay.metered.ca:80'},{urls:'
  T_('turn:asia.relay.metered.ca:443'),T_('turns:asia.relay.metered.ca:443?transport=tcp')],PO={config:{iceServers:ICE}};
 const isK=k=>typeof k==='string'&&KEYS.includes(k);
 const ai=(a,i)=>Number.isInteger(i)&&i>=0&&i<a.length;
-const okP=(L,m)=>{if(!Number.isInteger(m.q)||m.q<=0||m.q<=(L.prq|0))return false;L.prq=m.q;return true};/* kênh nhanh vị trí 'p': bộ đếm riêng, không dùng chung L.q/L.rq với gói 's' */
+const okP=(L,m)=>{if(!Number.isInteger(m.q)||m.q<=0||m.q<=(L.prq|0))return false;L.prq=m.q;return true};/* kênh nhanh vị trí 'p': bộ đếm riêng, không dùng chung L.q/L.rq với gói 's'. L.rq CHỈ là số (bộ đếm nhận gói 's'/'in'); hàng đợi va chạm chờ ghép là L.hq (mảng) — hai thứ từng trùng tên rq nên guest nhận gói 's' xong thì lanCapEnd lặp trên một SỐ → TypeError trong coll() → vòng lặp game dừng (freeze) */
 /* Đồng bộ stack/tài nguyên riêng của kit qua gói 's' (nối sau 17 số chuẩn). l=[[khoá,số lẻ]], init=hàm khởi tạo, tol=ngưỡng sai lệch số lẻ mới ghi đè (số nguyên: ghi khi khác và ổn định 2 gói liên tiếp để gói cũ không kéo lùi) */
 const LSY={cubic:{init:'cbInit',l:[['cs',0]]},celest:{init:'clInit',l:[['cst',0],['cct',1,1.5]]},jugg:{init:'jgInit',l:[['jm',1]]},lancer:{init:'lcInit',l:[['lm',1]]},vector:{init:null,l:[['vs',0]]},forge:{init:'fmInit',l:[['fmh',1],['fmp',0]]}};
 const okQ=(L,m)=>{if(m.q===undefined)return true;if(!Number.isInteger(m.q)||m.q<=0||m.q<=(L.rq|0))return false;L.rq=m.q;return true};
@@ -5516,7 +5737,7 @@ lanCapEnd(cap,a,b){this.lanCap=null;const L=this.lan;if(!cap||!L)return;
  if(me<=0&&op<=0&&!dm&&!dO)return;
  const t=performance.now(),f=+(+this.ft||0).toFixed(2),rec={t,f,me,op,nl,dm,dO,id:(L.hid=(L.hid|0)+1),done:0},r0=this.round;(L.hits=L.hits||[]).push(rec);if(L.hits.length>8)L.hits.shift();
  /* ghép với va chạm của đối phương đang chờ: chọn cái gần nhất theo thời gian trận (ft), không lấy bừa cái đầu tiên trong 450ms */
- let rh=null,bd=9;for(const q of (L.rq||[])){if(q.used||t-q.t>=450)continue;const d=(q.m.f===undefined)?.2:Math.abs(q.m.f-f);if(d<=.3&&d<bd){bd=d;rh=q}}
+ let rh=null,bd=9;for(const q of (L.hq||[])){if(q.used||t-q.t>=450)continue;const d=(q.m.f===undefined)?.2:Math.abs(q.m.f-f);if(d<=.3&&d<bd){bd=d;rh=q}}
  if(rh){rh.used=1;rec.done=1;this.lanSettle(rec,rh.m);this.lanSend({t:'hit',re:1,id:rh.m.id,r:r0,me,op,nl,dm,dO})}
  else{this.lanSend({t:'hit',id:rec.id,r:r0,me,op,nl,dm,dO,f});setTimeout(()=>{if(this.lan===L&&!rec.done&&this.round===r0&&this.ph==='fight'){rec.done=1;this.lanApply(rec.me,rec.op,rec.nl)}},900)}},
 lanDmg(b,d,nl){if(!b||b.dead||!Number.isFinite(d)||d<=0)return;Combat.raw(b,d,nl);this.lanHitT=performance.now()},
@@ -5528,7 +5749,7 @@ lanHit(m){const L=this.lan;if(!L||!m||this.ph!=='fight'||!Number.isFinite(m.id)|
  if(m.re){const rec=hs.find(h=>h.id===m.id);if(!rec||rec.done)return;rec.done=1;this.lanSettle(rec,mm);return}
  let rec=null,bd=9;for(const h of hs){if(h.done||t-h.t>=900)continue;const d=(mm.f===undefined||h.f===undefined)?.2:Math.abs(mm.f-h.f);if(d<=.3&&d<bd){bd=d;rec=h}}/* chọn va chạm gần nhất theo ft thay vì cái mới nhất */
  if(rec){rec.done=1;this.lanSettle(rec,mm);this.lanSend({t:'hit',re:1,id:m.id,r:r0,me:rec.me,op:rec.op,nl:rec.nl,dm:rec.dm,dO:rec.dO});return}
- const rh={t,m:mm,used:0};(L.rq=L.rq||[]).push(rh);if(L.rq.length>8)L.rq.shift();
+ const rh={t,m:mm,used:0};(L.hq=L.hq||[]).push(rh);if(L.hq.length>8)L.hq.shift();
  setTimeout(()=>{if(this.lan===L&&!rh.used&&this.round===r0&&this.ph==='fight'){rh.used=1;this.lanApply(mm.op,mm.me,mm.nl);this.lanSend({t:'hit',re:1,id:mm.id,r:r0,me:mm.op,op:mm.me,nl:mm.nl,dm:mm.dO,dO:mm.dm})/* báo bên gửi chốt rec.done, không trừ máu lần 2 ở mốc 900ms */}},450)},
 /* Đẩy/hút do chiêu (Motion.dir): BÊN ĐÁNH quyết định trúng. Nạn nhân là bóng đối phương (this.en): áp dụng cục bộ để thấy ngay + gửi gói 'mo' (kênh tin cậy) + khoá lanOpp ~250ms
    để toạ độ cũ của nạn nhân không kéo ngược. Nạn nhân là bóng của mình (this.pb): bỏ qua lần xét trúng cục bộ, chờ gói 'mo' từ đối phương (tránh nhân đôi lực). */
@@ -5612,7 +5833,7 @@ lanGuestData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=pe
    if(Math.abs(q[11]-b.sh)>.12)b.sh=q[11];if(!meCast&&Math.abs(q[12]-b.gh)>.12)b.gh=q[12];
    if(Math.abs(q[13]-b.dm)>.12)b.dm=q[13];if(Math.abs(q[14]-b.pw)>.12)b.pw=q[14];
    if(!meCast&&Math.abs(q[15]-b.ss)>.1)b.ss=q[15];b.tc=q[16];
-    if(Array.isArray(m.st))this.lanStApply(b,m.st[i]);
+    if(Array.isArray(m.st)){try{this.lanStApply(b,m.st[i])}catch(e){console.warn('lanStApply',e)}}
     const sy=(meCast&&(b.k==='celest'||b.k==='cubic'))?null:LSY[b.k];/* celest vừa đặt Điểm Tinh Tú: giữ cst/cct cục bộ */
     if(sy&&q.length===17+sy.l.length){if(sy.init&&this[sy.init])this[sy.init](b);const pv=b.lsyP;b.lsyP=q.slice(17);
     sy.l.forEach((e,i)=>{const v=q[17+i],key=e[0],cur=+b[key]||0;
@@ -5673,7 +5894,7 @@ lanDropped(m){if(!this.lan)return;const h=(this.lanH()||this.lanGs())&&this.ph!=
 lanGuestLost(L,msg){if(this.lan!==L)return;if(L.started){this.lanDropped(msg);return}
  clearInterval(L.hb);L.hb=null;clearTimeout(L.ptm);L.ptm=null;if(L.offv){L.offv();L.offv=null}
  const oc=L.conn;L.conn=null;try{if(oc)oc.close()}catch(x){}
- L.ch=null;L.fk=0;L.hk=L.gk=null;L.q=0;L.rq=0;L.pq=0;L.prq=0;L.away=0;L.pend=null;L.goFight=false;
+ L.ch=null;L.fk=0;L.hk=L.gk=null;L.q=0;L.rq=0;L.hq=[];L.pq=0;L.prq=0;L.away=0;L.pend=null;L.goFight=false;
  this.lanPk=null;this.cp=[];try{this.clr()}catch(x){}/* dọn màn chọn bóng còn chạy dưới bảng mã phòng */
   this.lanCode(L);this.toast(msg)},
 lanClose(){const L=this.lan;this.lan=null;this.lanPk=null;this.lanQ=null;this.lanGone();try{RNG.free()}catch(x){}/* thoát LAN: trả RNG về chế độ tự do */if(this.sui&&this.sui.length){this.kill(this.sui);this.sui=[]}
@@ -6012,7 +6233,7 @@ step(dt){
   if(!p.st){p.sp=Math.min(1,p.sp+dt*2.5);if(p.sp>=.6)for(const b of this.bl)if(!b.dead&&Math.hypot(b.x-p.x,b.y-p.y)<b.r+p.r){this.knock(p,b);b.vx*=.97;b.vy*=.97;break}}
   else{p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.av*dt;/*@LOCK:DAMP*/const dk=damp(.97,dt);p.vx*=dk;p.vy*=dk;p.l-=dt}}
  /*@LOCK:PRUNE*/prune(this.pins,p=>!p.st||p.l>0);
- this.pudStep(dt);
+ this.pudStep(dt,fight);
  for(const r of this.rings)r.l-=dt;/*@LOCK:PRUNE*/prune(this.rings,r=>r.l>0);
  for(const r of this.bolts)r.l-=dt;/*@LOCK:PRUNE*/prune(this.bolts,r=>r.l>0);
  this.fbStep(dt,fight);
