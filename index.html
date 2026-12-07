@@ -136,9 +136,10 @@ const RNG=(()=>{
 const BotPick=(()=>{
  const RULES=[];
  const rule=fn=>{RULES.push(fn)};
- const pool=ctx=>{const p=KEYS.filter(k=>RULES.every(f=>f(k,ctx||{})!==false));return p.length?p:KEYS.slice()};
+ const pool=ctx=>{const ex=(ctx&&ctx.ex)||[];const p=KEYS.filter(k=>!ex.includes(k)&&RULES.every(f=>f(k,ctx||{})!==false));return p.length?p:KEYS.slice()};
+ const banPick=(n,ex)=>{const p=pool({ex:ex||[]}).slice(),out=[];while(out.length<n&&p.length){const k=RNG.pick(p);out.push(k);p.splice(p.indexOf(k),1)}return out};
  const pick=ctx=>RNG.pick(pool(ctx));
- return{rule,pool,pick};
+ return{rule,pool,pick,banPick};
 })();
 </script>
 <script data-module="data/balls">
@@ -5887,7 +5888,7 @@ trainUI(){this.pracInit()},
 start(){this.m22=false;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.newRound()},
 start2(){this.m22=true;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.newRound()},
 newRound(){
- if(this.lan){this.lan.hits=[];this.lan.rhit=null;this.lan.hq=[];this.lan.rq=0;this.lan.utT=0;this.lan.castT=0;this.lan.hold=0;this.lan.nitOn=false}this.lanHitT=0;this.lanQ=[];this.nsMap=new Map();this._nsg=0;
+ if(this.lan){this.lan.hits=[];this.lan.rhit=null;this.lan.hq=[];this.lan.rq=0;this.lan.utT=0;this.lan.castT=0;this.lan.hold=0;this.lan.nitOn=false}this.lanHitT=0;this.lanQ=[];this.bpOut=[];this.bpMine=[];this.bpMode=this.bpWait=false;this.pkHold=null;this.nsMap=new Map();this._nsg=0;
  this.setMode(false);this.kill(this.sui);this.sui=[];this.psy=0;this.round++;let seed=0;
  if(this.lanGs()&&this.lan.am){this.ar=this.lan.am.ar;this.mod=this.lan.am.mod;seed=this.lan.am.seed}
  else{seed=(Math.random()*0xffffffff)>>>0;RNG.free();this.ar=rnd(ARS);this.mod=rnd(MODS)}
@@ -5915,7 +5916,7 @@ Scene.mixin('dice',(()=>{'use strict';return{
 /* ---------- Xúc xắc & chọn bóng ---------- */
 diceUI(msg,withBtn){
  this.clr();this.cp=[];
- this.scrim();this.ui.push(this.t(W/2,64,'XÚC XẮC GIÀNH QUYỀN CHỌN','17px','#f2c76b').setDepth(24),this.t(W/2-85,102,'BẠN','19px','#8fd3e8').setDepth(24),this.t(W/2+85,102,'BOT','19px','#f2a3ae').setDepth(24));
+ this.scrim();this.ui.push(this.t(W/2,64,'XÚC XẮC GIÀNH QUYỀN CHỌN','17px','#f2c76b').setDepth(24),this.t(W/2-85,102,'BẠN','19px','#8fd3e8').setDepth(24),this.t(W/2+85,102,this.lan?'ĐỐI THỦ':'BOT','19px','#f2a3ae').setDepth(24));
  this.ui.push(this.t(W/2,298,msg,'15px','#e3e6ff',Math.min(W-120,560)).setFontStyle('500'));
  if(withBtn)this.btn(W/2,360,230,46,'🎲  TUNG',()=>this.rollDice());
 },
@@ -5923,12 +5924,21 @@ enterDice(){
  this.ph='dice';this.sel=null;this.bk=null;this.bkShown=false;this.sub.setText('');this.dc={st:'idle',t:0,pv:1,bv:1};
  this.diceUI('',true);
 },
-rollDice(){const d=this.dc;d.st='roll';d.t=0;d.pv=1+(Math.random()*6|0);d.bv=1+(Math.random()*6|0);SFX.play('dice');d.l1=d.l2=0;d.tk=0;this.diceUI('Đang tung…',false)},
+dStart(pv,bv){const d=this.dc;d.st='roll';d.t=0;d.pv=pv;d.bv=bv;SFX.play('dice');d.l1=d.l2=0;d.tk=0;this.diceUI('Đang tung…',false)},
+rollDice(){
+ if(this.lan){if(!this.lanH())return;const pv=1+(Math.random()*6|0),bv=1+(Math.random()*6|0);this.lanSend({t:'dice',pv,bv});return this.dStart(pv,bv)}
+ this.dStart(1+(Math.random()*6|0),1+(Math.random()*6|0));
+},
+/* LAN: host tung và gửi kết quả; khách nhận và đảo lại góc nhìn (pv của khách = bv của host) */
+lanDicePhase(cb){this.ph='dice';this.sel=null;this.bk=null;this.bkShown=false;this.sub.setText('');this.dc={st:'idle',t:0,pv:1,bv:1};this.lanDk=cb;
+ this.diceUI('Chờ đối thủ tung xúc xắc…',false);
+ if(this.lanH())this.rollDice()},
+lanDiceRecv(m){if(this.lanH()||!this.lanDk||!m)return;const ok=v=>Number.isInteger(v)&&v>=1&&v<=6;if(!ok(m.pv)||!ok(m.bv))return;this.dStart(m.bv,m.pv)},
 diceStep(dt){
  const d=this.dc;if(d.st==='roll'){d.t+=dt;d.tk=(d.tk||0)-dt;if(d.tk<=0&&d.t<2.1){d.tk=.06+d.t*.05;SFX.play('tick')}if(!d.l1&&d.t>=1.5){d.l1=1;SFX.play('land')}if(!d.l2&&d.t>=2.1){d.l2=1;SFX.play('land')}if(d.t>=2.3){d.t=0;
    if(d.pv===d.bv){d.st='tie';SFX.play('tie');this.diceUI('Hòa '+d.pv+' - '+d.bv+' · Tung lại',false)}
    else{d.st='done';SFX.play(d.pv>d.bv?'win':'lose');this.win=d.pv>d.bv?'p':'b';this.cameras.main.shake(120,.004);
-    this.diceUI(this.win==='p'?'BẠN THẮNG ('+d.pv+' - '+d.bv+')':'BOT THẮNG ('+d.bv+' - '+d.pv+')',false)}}}
+    this.diceUI(this.win==='p'?'BẠN THẮNG ('+d.pv+' - '+d.bv+')':(this.lan?'ĐỐI THỦ':'BOT')+' THẮNG ('+d.bv+' - '+d.pv+')',false)}}}
  else if(d.st==='tie'){d.t+=dt;if(d.t>1.3)this.rollDice()}
  else if(d.st==='done'){d.t+=dt;if(d.t>2.2){d.st='gone';this.afterDice()}}
 },
@@ -5949,10 +5959,10 @@ drawDice(h){
    if(d.st==='done'&&((x<200)===(this.win==='p')))h.lineStyle(4,0xf2c76b,.6+.4*Math.sin(this.tt*8)).strokeRoundedRect(x-56,284,112,112,24)}
   this.die(h,x,y,88,f,ang,sc)});h.restore();
 },
-afterDice(){
+afterDice(){if(this.lanDk){const f=this.lanDk;this.lanDk=null;return f()}this.banPhase(()=>{
  if(this.win==='p')this.bwait('Bot đang chọn bóng…',()=>{this.bk=this.pickBot(false);this.bkShown=true;this.showPick()});
  else this.showPick();
-},
+})},
 }})());
 </script>
 <script data-module="scene/pick">
@@ -5963,9 +5973,9 @@ bwait(msg,cb){
  const t=this.t(W/2,200,msg,'20px','#ffffff');this.ui.push(t);this.tweens.add({targets:t,alpha:.4,duration:350,yoyo:true,repeat:-1});
  this.time.delayedCall(1400,()=>{if(this.ph==='bwait')cb()});
 },
-pickBot(see){return BotPick.pick({see:!!see,sel:this.sel})},
+pickBot(see){return BotPick.pick({see:!!see,sel:this.sel,ex:this.bpOut||[]})},
 showPick(lock){
- this.ph='pick';this.clr();this.cp=[];this.scrim();this.pkLock=!!lock;
+ this.ph='pick';this.clr();this.cp=[];this.scrim();this.pkLock=!!lock;const out=this.bpOut||[],bsel=(this.bpMode||this.bpWait)?(this.bpSel||[]):(this.bpMine||[]);
  const VT=72,VB=330,tw=Math.min(132,Math.floor((W-72)/4)),gp=8,th=118,x0=Math.round((W-(4*tw+3*gp))/2);
  const c=this.add.container(0,0).setDepth(21).setScrollFactor(0),g=this.add.graphics(),pg=this.add.graphics();c.add([g,pg]);this.pkG=pg;
  const fit=(t,mw)=>{if(t.width>mw)t.setFontSize(Math.max(8,Math.floor(parseFloat(t.style.fontSize)*mw/t.width))+'px');return t},hit=[];
@@ -5978,24 +5988,26 @@ showPick(lock){
   const z=this.zn(bx+tbw/2,51,tbw,26);z.on('pointerdown',()=>{if(on)return;SFX.play('click');this.ptab=q.id;this.psy=0;this.showPick(this.pkLock)});this.ui.push(tt,z)});
  const ks=cur.id==='all'?KEYS.slice():KEYS.filter(k=>T[k].tg.includes(cur.id));let y=0;
  ks.forEach((k,n)=>{const d=T[k],tx=x0+(n%4)*(tw+gp),ty=y+((n/4)|0)*(th+gp),cx=tx+tw/2,tc=(cur.id==='all'?GROUPS.find(q=>q.id===d.tg[0])||cur:cur).c;
-   g.fillStyle(0x172033,1).fillRoundedRect(tx,ty,tw,th,14).lineStyle(2,d.c,.9).strokeRoundedRect(tx,ty,tw,th,14);
+   const ou=out.includes(k),my=bsel.includes(k);g.fillStyle(ou?0x0c0f18:0x172033,1).fillRoundedRect(tx,ty,tw,th,14).lineStyle(2,ou?0x6b2a3a:d.c,.9).strokeRoundedRect(tx,ty,tw,th,14);
+   if(my||ou){g.lineStyle(3,my?PINK:0xff4d6d,1).strokeRoundedRect(tx-1,ty-1,tw+2,th+2,15);c.add(this.t(tx+19,ty+11,my?'BẠN CẤM':'CẤM','10px',my?'#ff8fb8':'#ff6b6b'))}
    if(this.sel===k){g.lineStyle(3,GOLD,1).strokeRoundedRect(tx-1,ty-1,tw+2,th+2,15);c.add(this.t(tx+19,ty+11,'BẠN','10px','#8fd3e8'))}
-   if(this.bkShown&&this.bk===k){g.lineStyle(3,PINK,1).strokeRoundedRect(tx+3,ty+3,tw-6,th-6,12);c.add(this.t(tx+19,ty+24,'BOT','10px','#f2a3ae'))}
-   this.cp.push({k,x:cx,y:ty+42,r:d.r});
+   if(this.bkShown&&this.bk===k){g.lineStyle(3,PINK,1).strokeRoundedRect(tx+3,ty+3,tw-6,th-6,12);c.add(this.t(tx+19,ty+24,this.lan?'ĐỐI THỦ':'BOT','10px','#f2a3ae'))}
+   if(!ou)this.cp.push({k,x:cx,y:ty+42,r:d.r});
    c.add(fit(this.t(cx,ty+78,d.n,'16px','#ffffff'),tw-8));c.add(fit(this.t(cx,ty+94,'HP '+d.hp+' · '+Math.round(mass(k)/10)/10+' kg','10px','#c3cde4'),tw-8));
    c.add(fit(this.t(cx,ty+108,d.tg.map(q=>q===cur.id?'['+q.toUpperCase()+']':q.toUpperCase()).join(' · '),'9px',gcol(tc)),tw-8));c.add(this.t(tx+tw-12,ty+12,'ⓘ','16px','#ffffff'));
-   hit.push({k,x:tx,y:ty,w:tw,h:th})});
+   if(!ou)hit.push({k,x:tx,y:ty,w:tw,h:th})});
  y+=Math.ceil(ks.length/4)*(th+gp)+6;
  const mg=this.make.graphics({x:0,y:0,add:false});mg.setScrollFactor(0);mg.fillStyle(0xffffff,1).fillRect(0,VT,W,VB-VT);c.setMask(mg.createGeometryMask());
  const bar=this.add.graphics().setDepth(22).setScrollFactor(0),max=Math.max(0,y-(VB-VT));
  this.pk={c,bar,hit,VT,VB,ch:y,max,sy:0,v:0,drag:false};this.ui.push(c,mg,bar);this.pkScroll(this.psy||0);
- const bits=[];if(lock&&this.bk)bits.push('Bot chọn: '+T[this.bk].n);else{if(this.sel)bits.push('Đã chọn: '+T[this.sel].n);if(this.bkShown&&this.bk)bits.push('Bot: '+T[this.bk].n)}
+ const bits=[];if(this.pkHold)bits.push(this.pkHold);else if(this.bpMode||this.bpWait)bits.push(this.bpWait?'Đang chờ đối thủ cấm bóng…':'Chọn 2 bóng để cấm: '+bsel.length+'/2');else if(lock&&this.bk)bits.push('Bot chọn: '+T[this.bk].n);else{if(this.sel)bits.push('Đã chọn: '+T[this.sel].n);if(this.bkShown&&this.bk)bits.push((this.lan?'Đối thủ: ':'Bot: ')+T[this.bk].n)}
  this.ui.push(this.t(W/2,343,bits.join('  ·  '),'14px','#e3e6ff'));
- if(!lock)this.btn(W/2,372,210,40,'Chốt bóng',()=>this.lockPick(),PINK,!!this.sel);
+ if(this.bpMode&&!this.bpWait)this.btn(W/2,372,210,40,'Xác nhận cấm',()=>this.banConfirm(),PINK,bsel.length===2);
+ else if(!lock&&!this.bpMode&&!this.bpWait&&!this.pkHold)this.btn(W/2,372,210,40,'Chốt bóng',()=>this.lockPick(),PINK,!!this.sel);
  if(this.lanPk)this.btn(Math.max(54,W/2-170),372,92,40,'Huỷ',()=>this.lanClose(),0x3b4a70);
 },
 pkScroll(v){const k=this.pk;if(!k||!k.c.active)return;k.sy=cl(v,0,k.max);this.psy=k.sy;k.c.y=k.VT-k.sy;const h=k.VB-k.VT;k.bar.clear();if(k.max>0){const bh=Math.max(24,h*h/k.ch);k.bar.fillStyle(0xffffff,.3).fillRoundedRect(W-8,k.VT+(h-bh)*k.sy/k.max,4,bh,2)}},
-pkTap(x,ly){if(this.pkLock)return;const k=this.pk;for(const h of k.hit)if(x>=h.x&&x<=h.x+h.w&&ly>=h.y&&ly<=h.y+h.h){if(x>h.x+h.w-30&&ly<h.y+30){SFX.play('click');this.info(h.k,'pick')}else if(!this.pkLock){SFX.play('click');this.sel=h.k;this.showPick()}return}},
+pkTap(x,ly){if(this.pkLock||this.bpWait||this.pkHold)return;const k=this.pk;for(const h of k.hit)if(x>=h.x&&x<=h.x+h.w&&ly>=h.y&&ly<=h.y+h.h){if(x>h.x+h.w-30&&ly<h.y+30){SFX.play('click');this.info(h.k,'pick')}else if(this.bpMode){SFX.play('click');const bi=this.bpSel.indexOf(h.k);if(bi>=0)this.bpSel.splice(bi,1);else if(this.bpSel.length<2)this.bpSel.push(h.k);this.showPick(false)}else if(!this.pkLock){SFX.play('click');this.sel=h.k;this.showPick()}return}},
 lockPick(){
  if(this.lanPk){const f=this.lanPk;if(this.sel){this.lanPk=null;f(this.sel)}return}
  if(this.training)return this.beginTrain();
@@ -6003,6 +6015,15 @@ lockPick(){
  if(this.win==='b')this.bwait('Bot đang chọn bóng…',()=>{this.bk=this.pickBot(true);this.bkShown=true;this.showPick(true);this.time.delayedCall(1700,()=>{if(this.ph==='pick')this.begin()})});
  else this.begin();
 },
+banPhase(cb){
+ this.bpOut=[];this.bpMine=[];this.bpSel=[];this.bpMode=true;this.bpWait=false;this.pkHold=null;
+ this.bpDone=mine=>{this.bpDone=null;this.bpMine=mine.slice();
+  if(this.lan){this.bpWait=true;this.showPick(false);this.lanBanSend(mine,all=>{this.bpMode=this.bpWait=false;this.bpSel=[];this.bpOut=all;cb()})}
+  else{this.bpMode=false;this.bpSel=[];this.bpOut=mine.concat(BotPick.banPick(2,mine));cb()}};
+ this.sub.setColor('#f2a3ae').setText('BAN-PICK · mỗi bên cấm 2 bóng');
+ this.showPick(false);
+},
+banConfirm(){if(!this.bpMode||this.bpWait||!this.bpDone||this.bpSel.length!==2)return;SFX.play('click');this.bpDone(this.bpSel.slice())},
 gallery(pg){
  this.ph='gal';this.clr();this.cp=[];this.scrim();this.kill(this.tmp);this.tmp=[];this.bl=[];this.t1.setVisible(false);this.t2.setVisible(false);this.title.setText('THÔNG TIN BÓNG');this.sub.setText('');
  const PP=this.PS()*2,np=Math.ceil(KEYS.length/PP);if(pg!==undefined)this.gpg=pg;this.gpg=cl(this.gpg||0,0,np-1);
@@ -6372,7 +6393,10 @@ lanRematch(){const L=this.lan;if(!this.lanSH()||!L)return;
 lanGuestData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=performance.now();
  switch(m.t){
  case'hi':L.hi=1;L.sync=true;clearTimeout(L.tm);
-  if(!L.picked){L.picked=1;this.lanPick(k=>{if(this.lan!==L)return;L.mk=k;try{L.conn.send({t:'pick',k})}catch(x){}this.lanWait('Đang chờ host bắt đầu…')})}break;
+  if(!L.picked){L.picked=1;this.lanPick(k=>{if(this.lan!==L)return;L.mk=k;const first=this.win==='b';try{L.conn.send({t:first?'pk1':'pick',k})}catch(x){}this.lanWait(first?'Đang chờ đối thủ chọn bóng…':'Đang chờ host bắt đầu…')})}break;
+ case'ban':this.lanBanRecv(m);break;
+ case'dice':this.lanDiceRecv(m);break;
+ case'pk1':this.lanReveal(m.k);break;
  case'full':this.lanDropped('Phòng đã đủ 2 người.');break;
  case'bye':this.lanDropped('Host đã thoát.');break;
  case'away':L.away=!!m.v;break;
@@ -6454,10 +6478,10 @@ lanMenu(){this.lanClose();if(!window.Peer){this.toast('Không tải được Pee
    if(!/^[A-HJ-NP-Z2-9]{6}$/.test(c)){msg.textContent='Mã gồm 6 ký tự (chữ cái và số 2–9, không có I, O, 0, 1).';return}this.lanJoin(c)};
   btn(r,'Vào phòng',go);btn(o,'Huỷ',()=>this.lanClose(),CANCEL)})},
 /* dùng lại màn chọn bóng thường (scene/pick: showPick). lockPick/Huỷ được rẽ sang this.lanPk; callback cb(k) vẫn chỉ chạy đúng một lần */
-lanPick(cb){const L=this.lan;this.lanGone();
+lanPick(cb){const L=this.lan;this.lanGone();if(L){L.myBan=L.oppBan=L.banCb=null}
  this.lanPk=cb;this.sel=null;this.bk=null;this.bkShown=false;this.psy=0;
  this.kill(this.tmp);this.tmp=[];this.bl=[];this.t1.setVisible(false);this.t2.setVisible(false);this.title.setText('LAN · CHỌN BÓNG');this.sub.setText('');
- this.showPick();
+ this.lanDicePhase(()=>this.banPhase(()=>{this.pkHold=this.win==='p'?'Đang chờ đối thủ chọn bóng trước…':null;this.showPick();this.lanApplyReveal()}));
  clearTimeout(L.ptm);L.ptm=setTimeout(()=>{if(this.lan===L&&this.lanPk===cb)this.lanDropped('Hết thời gian chọn bóng.')},90000)},
 lanCode(L){this.lanUI(o=>{el('font-size:16px','Mã phòng',o);el('font-size:56px;letter-spacing:4px;font-weight:bold;color:#7df3ff',L.code,o);
  el('font-size:14px;color:#c9a6ff','Đưa mã này cho bạn bè rồi chờ họ vào…',o);btn(o,'Huỷ',()=>this.lanClose(),CANCEL)})},
@@ -6475,7 +6499,7 @@ lanGuestLost(L,msg){if(this.lan!==L)return;if(L.started){this.lanDropped(msg);re
  L.ch=null;L.fk=0;L.hk=L.gk=null;L.q=0;L.rq=0;L.hq=[];L.pq=0;L.prq=0;L.away=0;L.pend=null;L.goFight=false;
  this.lanPk=null;this.cp=[];try{this.clr()}catch(x){}/* dọn màn chọn bóng còn chạy dưới bảng mã phòng */
   this.lanCode(L);this.toast(msg)},
-lanClose(){const L=this.lan;this.lan=null;this.lanPk=null;this.lanQ=null;this.lanGone();try{RNG.free()}catch(x){}/* thoát LAN: trả RNG về chế độ tự do */if(this.sui&&this.sui.length){this.kill(this.sui);this.sui=[]}
+lanClose(){const L=this.lan;this.lan=null;this.lanPk=null;this.lanQ=null;this.lanDk=null;this.pkHold=null;this.bpMode=this.bpWait=false;this.lanGone();try{RNG.free()}catch(x){}/* thoát LAN: trả RNG về chế độ tự do */if(this.sui&&this.sui.length){this.kill(this.sui);this.sui=[]}
  delete this.cast;delete this.ult;
  if(!L)return;clearInterval(L.hb);clearTimeout(L.tm);clearTimeout(L.ptm);clearTimeout(L.rtm);if(L.offv)L.offv();
  try{if(L.conn&&L.conn.open)L.conn.send({t:'bye'})}catch(e){}
@@ -6501,11 +6525,13 @@ lanHost(tries){const AL='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i
   c.on('error',()=>{if(this.lan===L&&L.conn===c)this.lanGuestLost(L,'Kết nối với đối thủ gặp lỗi.')});
   c.on('close',()=>{if(this.lan===L&&L.conn===c)this.lanGuestLost(L,'Đối thủ đã thoát hoặc mất kết nối.')});
   const go=()=>{if(this.lan!==L||L.conn!==c)return;this.lanBeat();this.lanFast(m=>this.lanHostData(m));try{c.send({t:'hi',sync:true})}catch(x){}
-   this.lanPick(k=>{if(this.lan!==L)return;clearTimeout(L.ptm);L.hk=k;this.lanWait('Đang chờ đối thủ chọn bóng…');this.lanTryStart()})};c.open?go():c.on('open',go)})},
+   this.lanPick(k=>{if(this.lan!==L)return;clearTimeout(L.ptm);L.hk=k;if(this.win==='b'){try{L.conn.send({t:'pk1',k})}catch(x){}}this.lanWait('Đang chờ đối thủ chọn bóng…');this.lanTryStart()})};c.open?go():c.on('open',go)})},
 lanHostData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=performance.now();
  switch(m.t){
- case'pick':if(isK(m.k)&&!L.gk){L.gk=m.k;this.lanTryStart()}break;
+ case'pick':if(isK(m.k)&&!L.gk&&!(this.bpOut||[]).includes(m.k)){L.gk=m.k;this.lanTryStart()}break;
  case'away':L.away=!!m.v;break;
+ case'ban':this.lanBanRecv(m);break;
+ case'pk1':if(isK(m.k)&&!L.gk&&!(this.bpOut||[]).includes(m.k)){L.gk=m.k;this.lanReveal(m.k)}break;
  case'bye':this.lanGuestLost(L,'Đối thủ đã thoát.');break;
  case'hit':this.lanHit(m);break;
  case'mo':this.lanMoRecv(m);break;
@@ -6513,6 +6539,11 @@ lanHostData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=per
  case'nit':if((m.r===undefined||m.r===this.round)&&this.en&&this.en.ctl&&this.en.ctl.nit)this.en.ctl.nit(m.on);break;
  case'in':if(!okQ(L,m))return;if(this.en&&this.en.ctl&&this.en.ctl.push)this.en.ctl.push(m,this);break;
  case'p':if(!okP(L,m))return;this.lanPos(m);break}},
+lanReveal(k){const L=this.lan;if(!L||!isK(k)||(this.bpOut||[]).includes(k))return;L.rv=k;this.lanApplyReveal()},
+lanApplyReveal(){const L=this.lan;if(!L||!L.rv||!this.pkHold||!this.lanPk)return;const k=L.rv;L.rv=null;this.pkHold=null;this.bk=k;this.bkShown=true;this.showPick(false)},
+lanBanSend(mine,cb){const L=this.lan;if(!L)return;L.myBan=mine;L.banCb=cb;try{this.lanSend({t:'ban',ks:mine})}catch(x){}this.lanBanTry()},
+lanBanRecv(m){const L=this.lan;if(!L||L.oppBan||!m||!Array.isArray(m.ks)||m.ks.length!==2||!m.ks.every(isK)||m.ks[0]===m.ks[1])return;L.oppBan=m.ks;this.lanBanTry()},
+lanBanTry(){const L=this.lan;if(!L||!L.myBan||!L.oppBan||!L.banCb)return;const cb=L.banCb;L.banCb=null;cb(L.myBan.concat(L.oppBan))},
 lanTryStart(){const L=this.lan;if(!L||!L.hk||!L.gk||L.started)return;L.started=true;this.lanGone();clearTimeout(L.ptm);
  L.pend=null;L.goFight=false;
  try{L.conn.send({t:'go',hk:L.hk})}catch(x){}
