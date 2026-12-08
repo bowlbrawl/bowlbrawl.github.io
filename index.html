@@ -6265,9 +6265,10 @@ room(){
 },
 beginTrain(){this.bk=this.dk;this.tdmg=0;this.tcd=false;this.mod=this.rm.mi<0?{id:''}:MODS[this.rm.mi];this.ar=ARS[this.rm.ai|0]||ARS[0];this.drawArena();this.begin0();this.nr.setText('');this.sub.setColor('#c3cde4').setText('Tổng sát thương: 0');this.hint.setText('');this.trainUI()},
 trainUI(){this.pracInit()},
-start(){this.m22=false;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.newRound()},
-start2(){this.m22=true;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.newRound()},
+start(){if(this.lanGs())return;/* LAN: chỉ host bắt đầu ván; guest đi theo gói 'round' */this.m22=false;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.newRound()},
+start2(){if(this.lanGs())return;this.m22=true;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.newRound()},
 newRound(){
+ if(this.lanGs()&&!this.lan.am)return;/* LAN: guest chưa nhận gói 'round' của host → không tự rút seed/RNG.free (sẽ lệch rsd + RNG); chờ gói 'round' rồi mới vào ván */
  if(this.lan){this.lan.hits=[];this.lan.rhit=null;this.lan.hq=[];this.lan.rq=0;this.lan.utT=0;this.lan.castT=0;this.lan.hold=0;this.lan.nitOn=false}this.lanHitT=0;this.lanQ=[];this.bpOut=[];this.bpMine=[];this.bpMode=this.bpWait=false;this.pkHold=null;this.nsMap=new Map();this._nsg=0;
  this.setMode(false);this.kill(this.sui);this.sui=[];this.psy=0;if(this.round<=0||!this.mst)this.mst=[0,1].map(()=>({dmg:0,pins:0,dodge:0,block:0}));this.round++;let seed=0;
  if(this.lanGs()&&this.lan.am){this.ar=this.lan.am.ar;this.mod=this.lan.am.mod;seed=this.lan.am.seed}
@@ -6275,7 +6276,7 @@ newRound(){
  this.rsd=seed||1;if((this.lanGs()&&this.lan.am)||this.lanSH())RNG.seed(seed);
  if(this.lanSH())this.lanSend({t:'round',n:this.round,ar:ARS.indexOf(this.ar),mod:MODS.indexOf(this.mod),seed});
  this.drawArena();this.bl=[];this.pb=this.en=this.al=this.en2=null;this.resetFx();this.nl.setText('');this.nr.setText('');
- this.kill(this.tmp);this.tmp=[];this.t1.setVisible(false);this.t2.setVisible(false);this.title.setText('VÁN '+this.round+(this.m22?' · 2v2':''));if(this.m22){this.ph='pick';this.win=null;this.sel=null;this.bk=null;this.bkShown=false;this.sub.setText('');this.showPick()}else if(this.lanH()||this.lanGs())this.begin();else this.enterDice();this.cameras.main.fadeIn(250);
+ this.kill(this.tmp);this.tmp=[];this.t1.setVisible(false);this.t2.setVisible(false);this.title.setText('VÁN '+this.round+(this.m22?' · 2v2':''));if(this.m22){this.ph='pick';this.win=null;this.sel=null;this.bk=null;this.bkShown=false;this.sub.setText('');this.showPick()}else if(this.lanH()||this.lanGs()){if(this.round>1)this.lanRoundPick();else this.begin()}else this.enterDice();this.cameras.main.fadeIn(250);
 },
 PS(){return cl(Math.floor((W-16)/96),5,8)},
 slot(i,n=KEYS.length){const P=this.PS(),r=(i/P)|0,c=Math.min(P,n-P*r);return{x:W/2-c*48+(i%P)*96,r}},
@@ -6307,14 +6308,14 @@ enterDice(){
 },
 dStart(pv,bv){const d=this.dc;d.st='roll';d.t=0;d.pv=pv;d.bv=bv;SFX.play('dice');d.l1=d.l2=0;d.tk=0;this.diceUI('Đang tung…',false)},
 rollDice(){
- if(this.lan){if(!this.lanH())return;const pv=1+(Math.random()*6|0),bv=1+(Math.random()*6|0);this.lanSend({t:'dice',pv,bv});return this.dStart(pv,bv)}
+ if(this.lan){if(!this.lanH())return;const pv=1+(Math.random()*6|0),bv=1+(Math.random()*6|0),seed=((Math.random()*0xffffffff)>>>0)||1;this.dseed=seed;/* host gửi kèm seed ở màn xúc xắc (hoà → tung lại sẽ gửi seed mới, lấy gói cuối) */this.lanSend({t:'dice',pv,bv,seed});return this.dStart(pv,bv)}
  this.dStart(1+(Math.random()*6|0),1+(Math.random()*6|0));
 },
 /* LAN: host tung và gửi kết quả; khách nhận và đảo lại góc nhìn (pv của khách = bv của host) */
 lanDicePhase(cb){this.ph='dice';this.sel=null;this.bk=null;this.bkShown=false;this.sub.setText('');this.dc={st:'idle',t:0,pv:1,bv:1};this.lanDk=cb;
  this.diceUI('Chờ đối thủ tung xúc xắc…',false);
  if(this.lanH())this.rollDice()},
-lanDiceRecv(m){if(this.lanH()||!this.lanDk||!m)return;const ok=v=>Number.isInteger(v)&&v>=1&&v<=6;if(!ok(m.pv)||!ok(m.bv))return;this.dStart(m.bv,m.pv)},
+lanDiceRecv(m){if(this.lanH()||!this.lanDk||!m)return;const ok=v=>Number.isInteger(v)&&v>=1&&v<=6;if(!ok(m.pv)||!ok(m.bv))return;this.dseed=(Number.isInteger(m.seed)&&m.seed>0&&m.seed<=0xffffffff)?m.seed:null;this.dStart(m.bv,m.pv)},
 diceStep(dt){
  const d=this.dc;if(d.st==='roll'){d.t+=dt;d.tk=(d.tk||0)-dt;if(d.tk<=0&&d.t<2.1){d.tk=.06+d.t*.05;SFX.play('tick')}if(!d.l1&&d.t>=1.5){d.l1=1;SFX.play('land')}if(!d.l2&&d.t>=2.1){d.l2=1;SFX.play('land')}if(d.t>=2.3){d.t=0;
    if(d.pv===d.bv){d.st='tie';SFX.play('tie');this.diceUI('Hòa '+d.pv+' - '+d.bv+' · Tung lại',false)}
@@ -6793,6 +6794,26 @@ lanApplyEnd(m){(m.hp||[]).forEach((h,i)=>{if(this.bl[i])this.bl[i].hp=+h||0});th
 lanRematch(){const L=this.lan;if(!this.lanSH()||!L)return;
  L.pend=null;L.goFight=false;
  this.lanSend({t:'rematch'});this.start()},
+/* CHỌN LẠI GIỮA CÁC VÁN (LAN): từ ván 2 trở đi mỗi ván lại xúc xắc → cấm bóng → chọn bóng như 1v1 thường; xong thì tiếp tục ván (KHÔNG reset mạng/điểm) */
+lanRoundPick(){const L=this.lan;if(!L)return;this.dseed=null;L.hk=L.gk=null;L.mk=null;L.rv=null;L.rp=1;
+ if(this.lanH())this.lanPick(k=>{if(this.lan!==L)return;clearTimeout(L.ptm);L.hk=k;if(this.win==='b'){try{L.conn.send({t:'pk1',k})}catch(x){}}this.lanWait('Đang chờ đối thủ chọn bóng…');this.lanTryStart()});
+ else this.lanPick(k=>{if(this.lan!==L)return;L.mk=k;const first=this.win==='b';try{L.conn.send({t:first?'pk1':'pick',k})}catch(x){}this.lanWait(first?'Đang chờ đối thủ chọn bóng…':'Đang chờ host bắt đầu…')})},
+lanTryRound(){const L=this.lan;if(!L||!L.rp||!L.hk||!L.gk)return;L.rp=0;clearTimeout(L.ptm);
+ const sd=this.dseed||this.rsd||1;try{L.conn.send({t:'go2',hk:L.hk,sd})}catch(x){}/* go2 mang theo seed: khách không phụ thuộc việc có nhận được seed ở gói xúc xắc hay không */
+ this.sel=L.hk;this.bk=L.gk;this.lanRoundGo(sd)},
+lanRoundGo(sd){this.lanGone();this.lanPk=null;this.pkHold=null;this.bpMode=this.bpWait=false;try{RNG.seed(sd||this.dseed||this.rsd||1)}catch(x){}this.dseed=null;/* cả hai máy đặt RNG theo seed host gửi ở màn xúc xắc → xúc xắc/chọn bóng không làm lệch mô phỏng */
+ this.title.setText('VÁN '+this.round);this.begin()},
+/* CHỌN LẠI BÓNG (LAN): sau khi hết trận, host bấm → cả hai quay lại xúc xắc → cấm bóng → chọn bóng như lúc vào phòng, rồi 'go' mở trận mới */
+lanRePickInit(){const L=this.lan;if(!L)return;
+ this.setMode(false);this.kill(this.sui);this.sui=[];this.round=0;this.lives={p:3,b:3};this.mod={id:''};
+ this.bl=[];this.pb=this.en=this.al=this.en2=null;this.resetFx();this.nl.setText('');this.nr.setText('');
+ this.kill(this.tmp);this.tmp=[];this.clr();this.t1.setVisible(false);this.t2.setVisible(false);this.title.setText('');
+ L.rp=0;L.pend=null;L.goFight=false;L.am=null;L.mk=null;L.rv=null;L.hits=[];L.rhit=null;L.hq=[];L.rq=0;L.utT=0;L.castT=0;L.hold=0;L.nitOn=false;L.op=null;/* bộ đếm gửi (q/pq) KHÔNG reset để gói cũ còn bay không làm kẹt gói mới */
+ this.lanQ=[];this.nsMap=new Map();this.bpOut=[];this.bpMine=[];this.bpMode=this.bpWait=false;this.pkHold=null},
+lanRepick(){const L=this.lan;if(!this.lanSH()||!L||!L.conn||!L.conn.open)return;
+ L.started=false;L.hk=L.gk=null;
+ this.lanSend({t:'repick'});this.lanRePickInit();
+ this.lanPick(k=>{if(this.lan!==L)return;clearTimeout(L.ptm);L.hk=k;if(this.win==='b'){try{L.conn.send({t:'pk1',k})}catch(x){}}this.lanWait('Đang chờ đối thủ chọn bóng…');this.lanTryStart()})},
 lanGuestData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=performance.now();
  switch(m.t){
  case'hi':L.hi=1;L.sync=true;clearTimeout(L.tm);
@@ -6807,6 +6828,9 @@ lanGuestData(m){const L=this.lan;if(!L||!m||typeof m!=='object')return;L.last=pe
   this.sel=L.mk;this.bk=m.hk;this.m22=false;this.training=false;this.lives={p:3,b:3};this.round=0;this.rr=3;this.lanInstall();break;
  case'rematch':if(!this.lanGs())break;L.pend=null;L.goFight=false;L.am=null;
   this.lives={p:3,b:3};this.round=0;this.kill(this.sui);this.sui=[];break;
+ case'go2':if(!this.lanGs()||!L.rp||!L.mk||!isK(m.hk))break;L.rp=0;this.sel=L.mk;this.bk=m.hk;this.lanRoundGo(Number.isInteger(m.sd)&&m.sd>0&&m.sd<=0xffffffff?m.sd:0);break;
+ case'repick':if(!this.lanGs())break;this.lanRePickInit();L.picked=1;
+  this.lanPick(k=>{if(this.lan!==L)return;L.mk=k;const first=this.win==='b';try{L.conn.send({t:first?'pk1':'pick',k})}catch(x){}this.lanWait(first?'Đang chờ đối thủ chọn bóng…':'Đang chờ host bắt đầu…')});break;
  case'round':if(!this.lanGs()||!ai(ARS,m.ar)||!ai(MODS,m.mod)||!Number.isInteger(m.n)||m.n<1||!Number.isInteger(m.seed)||m.seed<0)break;
   L.pend=null;L.goFight=false;L.am={ar:ARS[m.ar],mod:MODS[m.mod],seed:m.seed>>>0};
   if(m.n===1)this.lives={p:3,b:3};this.round=m.n-1;this.clr();this.newRound();break;
@@ -6947,7 +6971,7 @@ lanApplyReveal(){const L=this.lan;if(!L||!L.rv||!this.pkHold||!this.lanPk)return
 lanBanSend(mine,cb){const L=this.lan;if(!L)return;L.myBan=mine;L.banCb=cb;try{this.lanSend({t:'ban',ks:mine})}catch(x){}this.lanBanTry()},
 lanBanRecv(m){const L=this.lan;if(!L||L.oppBan||!m||!Array.isArray(m.ks)||m.ks.length!==2||!m.ks.every(isK)||m.ks[0]===m.ks[1])return;L.oppBan=m.ks;this.lanBanTry()},
 lanBanTry(){const L=this.lan;if(!L||!L.myBan||!L.oppBan||!L.banCb)return;const cb=L.banCb;L.banCb=null;cb(L.myBan.concat(L.oppBan))},
-lanTryStart(){const L=this.lan;if(!L||!L.hk||!L.gk||L.started)return;L.started=true;this.lanGone();clearTimeout(L.ptm);
+lanTryStart(){const L=this.lan;if(L&&L.rp)return this.lanTryRound();if(!L||!L.hk||!L.gk||L.started)return;L.started=true;this.lanGone();clearTimeout(L.ptm);
  L.pend=null;L.goFight=false;
  try{L.conn.send({t:'go',hk:L.hk})}catch(x){}
  this.sel=L.hk;this.bk=L.gk;this.lanInstall();this.start()},
@@ -7290,9 +7314,9 @@ over(){
  if(!tl.length)tl.push(['Chiến Binh Vô Danh','trận đấu cân bằng']);
  this.ui.push(this.t(cx,200,'DANH HIỆU','13px','#ffd45a').setStroke('#2a0a4a',4));
  tl.slice(0,3).forEach((x,i)=>this.ui.push(this.t(cx,220+i*22,x[0]+' — '+x[1],'15px','#ffffff')));
- if(this.lanGs())this.ui.push(this.t(cx,340,'Đang chờ host chơi lại hoặc thoát…','15px','#d8c4ff'));
- else this.btn(cx-115,340,210,46,'Chơi lại',()=>this.lanSH()?this.lanRematch():(this.m22?this.start2():this.start()));
- this.btn(cx+115,340,210,46,'Màn hình chính',()=>this.menu(),0x4b3a8a);
+ if(this.lanGs()){this.ui.push(this.t(cx-115,340,'Đang chờ host chơi lại, chọn lại bóng hoặc thoát…','14px','#d8c4ff',210));this.btn(cx+115,340,210,46,'Màn hình chính',()=>this.menu(),0x4b3a8a)}
+ else if(this.lanSH()){this.btn(cx-165,340,150,46,'Chơi lại',()=>this.lanRematch(),0xe8573f,true,'15px');this.btn(cx,340,150,46,'Chọn lại bóng',()=>this.lanRepick(),0x2fb5a0,true,'15px');this.btn(cx+165,340,150,46,'Màn hình chính',()=>this.menu(),0x4b3a8a,true,'15px')}
+ else{this.btn(cx-115,340,210,46,'Chơi lại',()=>(this.m22?this.start2():this.start()));this.btn(cx+115,340,210,46,'Màn hình chính',()=>this.menu(),0x4b3a8a)}
  this.ui.forEach(o=>o.setDepth(26));this.tweens.add({targets:this.ui[1],scale:{from:.4,to:1},duration:400,ease:'Back.Out'});
 },
 }})());
