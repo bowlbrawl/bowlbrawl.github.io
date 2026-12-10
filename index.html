@@ -58,6 +58,7 @@ engine/summons         MODULE Summons: vật triệu hồi
  kits/bolt              Kit Bolt: xung điện
  kits/portal            Kit Portal: cổng dịch chuyển
  kits/golem             Kit Golem: dư chấn khi đáp
+  kits/titan             Kit Titan: hồi máu dần, rễ lan, ult Cây Thế giới
  kits/toxic             Kit Plague (mã doc): vùng khí độc, kích nổ, nhiễm phóng xạ
  kits/fireball          Kit Inferno: Hoả cước, Ấn hoả chủng, Vuốt đỏ rực, rồng ult, đạn lửa
  kits/frostbite         Kit Frostbite (ranged + DOT): Bỏng lạnh, Phun băng (kênh 3 giây, đổi hướng được), Độ 0 tuyệt đối (sân băng)
@@ -160,8 +161,8 @@ const BotPick=(()=>{
 <script data-module="data/balls">
 /* ▸ MODULE data/balls — Bảng bóng T (chỉ số, nội dung bị động/chủ động), ult UL, nhóm GROUPS, tag TAGS */
 const T={
- steel:{n:'Steel',c:0x6f84a8,c2:0xdbe4f5,hp:330,r:21,d:13,mm:1.41,
-  p:{n:'Giáp thép',d:'Giảm 75% độ bật văng khi va chạm và giảm 50% hiệu quả mọi trạng thái choáng.'},a:{n:'Siêu thép',d:'3 giây: bất động, giảm 100% độ bật văng. Chỉ nhận 70% sát thương va chạm và phản lại 1,5 lần sát thương gốc cho đối thủ.',cd:9}},
+ steel:{n:'Steel',c:0x6f84a8,c2:0xdbe4f5,hp:300,r:21,d:13,mm:1.41,
+  p:{n:'Giáp thép',d:'Giảm 60% độ bật văng khi va chạm và giảm 50% hiệu quả mọi trạng thái choáng.'},a:{n:'Siêu thép',d:'3 giây: bất động, giảm 100% độ bật văng. Chỉ nhận 60% mọi loại sát thương và phản lại 1,5 lần sát thương gốc cho đối thủ.',cd:9}},
  thief:{n:'Thief',c:0xf08a00,c2:0xffd27a,hp:290,r:19.67,d:12,mm:1.223,
   p:{n:'Hút máu',d:'Hút máu bằng 50% sát thương va chạm gây ra. Mỗi lần va chạm rút 12 nộ và 12 nitro của đối thủ cho mình.'},a:{n:'Bóng ma',d:'Biến mờ và miễn nhiễm mọi sát thương, hiệu ứng trong 1,6 giây.',cd:10}},
  dien:{n:'Bolt',c:0xf5c400,c2:0xfff3a0,hp:285,r:19.5,d:14,mm:1.2,
@@ -171,15 +172,19 @@ const T={
   p2:{n:'Nhiễm độc',d:'Cú húc trúng gây độc 3,5 giây.'},
   a:{n:'Kích nổ',d:'Kích nổ toàn bộ vùng khí độc trên sân: mỗi vùng nổ phạm vi 100, gây 17 sát thương và choáng cứng 0,2 giây cho kẻ địch trong vòng nổ (nhiều vùng chồng nhau thì cộng dồn).',cd:5}},
  lua:{n:'Inferno',c:0x9e1b12,c2:0xffb347,hp:320,r:20.67,d:11,mm:1.363,
-  p:{n:'Hoả cước',d:'Di chuyển để lại dải lửa trên sàn, tồn tại 4,5 giây. Địch đi vào dải lửa bị đốt 3 giây (1,2 sát thương mỗi 0,5 giây); mỗi lần chạm lửa cộng dồn thêm 1 tầng, tối đa 4 tầng, mỗi tầng tăng sát thương đốt.'},
-  p2:{n:'Long phạt',d:'Mỗi khi kẻ địch nhận sát thương từ Inferno, quanh bóng chúng hiện vòng 24 ngọn lửa (Ấn hoả chủng). Khi Inferno hoặc đồng đội gây sát thương lên kẻ địch có ấn: Inferno húc trúng +4 ấn, mỗi nhịp sát thương đốt của Inferno +1 ấn, đồng đội húc trúng chỉ +2 ấn (sát thương đốt của đồng đội không cộng ấn). Đủ 24 ấn sẽ phát nổ gây 60 sát thương.'},
-  a:{n:'Vuốt đỏ rực',d:'Quẹt một đường vuốt hình quạt (tầm 150) theo hướng chọn, gây 20 sát thương và cộng 10 ấn Hoả chủng lên mọi địch trúng.',cd:7}},
+  p:{n:'Hoả cước',d:'Di chuyển để lại dải lửa trên sàn, tồn tại 4,5 giây. Địch đi vào dải lửa bị đốt 3 giây (2,5 sát thương mỗi giây); đốt không cộng dồn, chạm lại chỉ gia hạn thời gian đốt.'},
+  p2:{n:'Long phạt',d:'Mỗi khi kẻ địch nhận sát thương từ Inferno, quanh bóng chúng hiện vòng 24 ngọn lửa (Ấn hoả chủng). Khi Inferno hoặc đồng đội gây sát thương lên kẻ địch có ấn: Inferno húc trúng +3 ấn, mỗi nhịp sát thương đốt của Inferno +1 ấn, đồng đội húc trúng +1 ấn (sát thương đốt của đồng đội không cộng ấn). Ấn tự mất 1 ấn/giây khi kẻ địch không nhận sát thương từ Inferno trong 1 giây. Đủ 24 ấn sẽ phát nổ gây 25 sát thương.'},
+  a:{n:'Vuốt đỏ rực',d:'Quẹt một đường vuốt hình quạt (tầm 150) theo hướng chọn, gây 20 sát thương và cộng 5 ấn Hoả chủng lên mọi địch trúng.',cd:7}},
  reaper:{n:'Reaper',c:0x7a1230,c2:0xff8aa0,hp:280,r:19.33,d:8,mm:1.177,
   p2:{n:'Đặc quyền của Tử thần',d:'Một lần trong trận, khi nhận sát thương chí mạng sẽ không chết mà hồi lại 80 máu, xoá mọi trạng thái xấu và bất tử trong 1 giây.'},
   p:{n:'Lưỡi hái hút máu',d:'Cứ 3 giây tự vung lưỡi hái xoay một vòng quanh mình (tầm quét 80), gây 12 sát thương, gây chảy máu 3 giây (3 sát thương mỗi giây) và hồi máu bằng 100% sát thương đó. Va chạm hút 25% sát thương gây ra. Lưỡi hái gây thêm 50% sát thương lên mục tiêu dưới 30% máu.'},a:{n:'Liềm lướt',d:'Lướt nhanh theo hướng đang đi và chém ngay một vòng (tầm 80), 0,3 giây sau chém thêm một vòng nữa. Mỗi vòng chém hút 100% máu và gây chảy máu.',cd:8}},
  portal:{n:'Warper',c:0x3a6bff,c2:0xa8c4ff,hp:315,r:20.5,d:9,mm:1.34,
   p:{n:'Xuyên không',d:'Sau khi qua cổng, trong 2 giây húc gây sát thương gấp đôi (+100%) và nhận ít hơn 50% sát thương.'},a:{n:'Mở cổng',d:'Mở cổng tại chỗ và cổng đích ở vị trí chọn (giữ và kéo, xa tới bất kỳ đâu trên bản đồ), lập tức dịch chuyển qua. Cặp cổng tồn tại 6 giây; bạn và đồng đội chạm cổng bị dịch chuyển, kẻ địch chạm cổng bị hất văng và nhận 20 sát thương.',cd:9}},
- golem:{n:'Golem',c:0x9a6b43,c2:0xe3c08f,hp:360,r:22,d:11,mm:1.55,
+ /* ===== Titan (thay Golem ở màn chọn bóng) — xem kits/titan. Golem bên dưới có npc:1: chỉ còn là quái trong tháp ===== */
+ titan:{n:'Titan',c:0x6b4a2a,c2:0x8fdc5a,hp:340,r:22,d:9,mm:1.55,
+  p:{n:'Sinh lực rừng xanh',d:'Máu mất khi nhận sát thương được hồi lại dần: 2 máu mỗi 0,7 giây.'},
+  a:{n:'Cổ thụ rung chuyển',d:'Rễ cây lan ra quanh mình trong 4 giây (phạm vi 200, đi theo Titan), cứ 0,5 giây gây 2 sát thương cho mỗi địch trong vùng.',cd:8}},
+ golem:{npc:1,n:'Golem',c:0x9a6b43,c2:0xe3c08f,hp:360,r:22,d:11,mm:1.55,
   p:{n:'Hất văng',d:'Cú húc trúng hất đối thủ văng ra xa hơn hẳn.'},a:{n:'Lăn đá',d:'Lao nhanh về hướng đang đi, 2 giây tiếp theo cú húc gây thêm 50% sát thương.',cd:8}},
  windcharger:{n:'Windcharger',c:0x1fc6a3,c2:0xc8fff0,hp:295,r:19.8,d:11,mm:1.24,
   p:{n:'Tích gió thành bão',d:'Có 10% xác suất né hoàn toàn đòn va chạm và các loại đạn (projectile). Mỗi lần không né được cộng thêm 5% tỉ lệ né (tối đa 50%); né được thì tỉ lệ đặt lại về 10%. Mỗi khi Windcharger gây sát thương, tỉ lệ né cộng thêm đúng bằng lượng sát thương đó (1 sát thương = +1%, vẫn không vượt 50%).'},a:{n:'Hoá gió',d:'Hoá thành một ngọn gió tối đa 3 giây: bất tử (nhưng vẫn bị khống chế), không khối lượng, bay xuyên mọi vật thể với tốc độ cố định 1,5 lần tốc độ tối đa, bẻ hướng nhanh nhưng không tức thì, hitbox gấp 1,5 lần bóng. Chạm vào kẻ địch sẽ bao bọc kẻ đó rồi phát nổ gây 20 sát thương và gắn \"Nâng lên\" 1,5 giây (bị nhấc bổng, không điều khiển hay dùng chiêu được nhưng vẫn nhận sát thương bình thường).',cd:9}},
@@ -235,7 +240,7 @@ const T={
   a:{n:'Đập thép',d:'Giữ nút và kéo để chọn điểm đập (xa tối đa 210; chạm nhanh để tự nhắm vào đối thủ). Sau 0,45 giây búa khổng lồ giáng xuống (bán kính 74): 14 sát thương (tăng theo Nhiệt), choáng 0,5 giây, hất văng và biến đối thủ thành Phôi nung 5 giây. Trúng: +18% Nhiệt và rèn 1 mảnh giáp; trượt: +6% Nhiệt. Khi Nhiệt từ 65%: Rèn hoàn hảo, búa to hơn (bán kính 96) và gây Nóng chảy 3 giây.',cd:5}},
  /* ===== Lancer (thêm mới): Đà Xung Phong & Phá Giáp (bị động), Đâm Xuyên Đóng Đinh (chủ động), Thiên Thương Bách Xuyên (ult) — xem kits/lancer ===== */
  lancer:{n:'Piercelancer',c:0x3558d6,c2:0xbfe9ff,hp:295,r:19.8,d:12,mm:1.24,ac:1.35,
-  p:{n:'Đà Xung Phong & Phá Giáp',d:'Di chuyển ổn định gần thẳng hướng sẽ tích Đà từ 0 đến 100% trong 1,6 giây (bẻ lái gắt sẽ tụt Đà). Mũi thương dài dần phía trước bóng (tối đa 2,0 × bán kính). Khi Đà từ 60%: cú húc gây thêm 25% sát thương, xuyên qua mọi hiệu ứng giảm sát thương (Giáp của Steel, Xuyên không của Warper...) và không kích hoạt phản đòn gai (Siêu thép).'},
+  p:{n:'Đà Xung Phong & Phá Giáp',d:'Di chuyển ổn định gần thẳng hướng sẽ tích Đà từ 0 đến 100% trong 1,6 giây (bẻ lái gắt sẽ tụt Đà). Mũi thương dài dần phía trước bóng (tối đa 2,0 × bán kính). Khi Đà từ 60%: cú húc gây thêm 25% sát thương, xuyên qua mọi hiệu ứng giảm sát thương (Siêu thép của Steel, Xuyên không của Warper...) và không kích hoạt phản đòn gai (Siêu thép).'},
   a:{n:'Đâm Xuyên Đóng Đinh',d:'Giữ nút và kéo để chọn hướng, thả ra để lao thẳng với tốc độ 820 trong 0,34 giây (khoảng 280), xuyên qua mọi bóng địch trên đường lướt: 14–20 sát thương (tăng theo quãng đường đã lao), hất văng theo hướng thương và đánh dấu 1 giây. Nếu mục tiêu vừa bị đâm rồi đập vào Tường hoặc Cột trong 0,6 giây: Đóng Đinh, thêm 12 sát thương và Choáng 1 giây.',cd:6.5}},
  /* ===== Crimson Fiend (thêm mới): Cuồng Huyết (bị động), Huyết Trảo + Huyết Khế (chủ động), Huyết Giới Chân Thân (ult) — xem kits/fiend ===== */
  fiend:{n:'Crimson Fiend',c:0x9e0b22,c2:0xff6b8b,hp:300,r:20,d:11,mm:1.26,ac:1.1,
@@ -247,15 +252,16 @@ const T={
   a:{n:'Điều khiển Thời-Không',d:'Trong 2 giây, mọi chuyển động khác trên sân (bóng, đạn, pin, hiệu ứng...) chậm lại còn 30% tốc độ; riêng Spectrum không bị ảnh hưởng. Khi đang ở trong Tĩnh trường (có kẻ địch bị hút vào), chiêu đổi thành Dịch chuyển: kéo thẳng đối phương về phía mình (hồi chiêu 6 giây).',cd:8}},
  /* ===== Warstrife (thêm mới): Á thần của Chiến Tranh (bị động), Bành chướng Chiến kỳ (chủ động), Gồng phá xiềng xích (ult) — xem kits/warstrife ===== */
  warstrife:{n:'Warstrife',c:0xb3121b,c2:0xffc83a,hp:300,r:21.5,d:12,mm:1.213,
-  p:{n:'Á thần của Chiến Tranh',d:'Giảm 30% sát thương nhận vào từ va chạm. Toàn bộ cú húc gây 1,5 lần sức mạnh.'},
-  a:{n:'Bành chướng Chiến kỳ',d:'Đặt một chiến kỳ tại vị trí chọn (tầm 360), tồn tại 8 giây. Cứ 1 giây chiến kỳ phóng xung trong phạm vi 300: mỗi địch trúng chịu 5 sát thương, bạn hồi 5 máu. Khi bạn đứng trong phạm vi chiến kỳ: sát thương húc x1,3 (nhân với bị động) và gia tốc x1,2.',cd:12}},
+  p:{n:'Á thần của Chiến Tranh',d:'Giảm 30% sát thương nhận vào từ va chạm.'},
+  a:{n:'Bành chướng Chiến kỳ',d:'Đặt một chiến kỳ tại vị trí chọn (tầm 360), tồn tại 8 giây. Cứ 1 giây chiến kỳ phóng xung trong phạm vi 230: mỗi địch trúng chịu 5 sát thương, bạn hồi 5 máu. Khi bạn đứng trong phạm vi chiến kỳ: sát thương húc x1,3 và gia tốc x1,2.',cd:12}},
  /* ===== Anima Corpus (thêm mới): Á thần của Linh hồn - Thể xác (bị động), Hồn: Định (chủ động), Cấm Hồn Địa (ult) — xem kits/anima ===== */
  anima:{n:'Anima Corpus',c:0x2a3a78,c2:0xbdf4ff,hp:310,r:20.5,d:12,mm:1.2707,
-  p:{n:'Á thần của Linh hồn - Thể xác',d:'Anima Corpus có linh hồn và thể xác tách biệt (linh hồn có 170 máu riêng). Mỗi khi nhận sát thương quá 12% máu hiện tại, chuyển sang dạng linh hồn, chuyển dịch lượng sát thương đó sang linh hồn: cắt lượng máu tương đương từ linh hồn trả về cho thể xác (sát thương gây tử vong thì không kích hoạt). Linh hồn hiển thị mờ với bóng khác; vì tách biệt với thể xác nên hiệu ứng trạng thái của thể xác không gắn lên linh hồn. Sau 1 giây, thể xác dịch chuyển về lại với linh hồn.'},
-  a:{n:'Hồn: Định',d:'Kéo bật linh hồn của kẻ địch gần nhất ra khỏi thể xác, bay tới điểm cách mình một quãng ngay phía trước và dính chặt tại đó trong 6 giây. Linh hồn không giảm sát thương: mỗi cú húc của phe mình vào hồn lập tức trừ thẳng máu chủ hồn bằng 80% sát thương hồn nhận vào (bỏ qua giảm sát thương). Hết giờ, hồn bị hút ngược về thể xác chủ hồn.',cd:9}},
+  p:{n:'Á thần của Linh hồn - Thể xác',d:'Anima Corpus có linh hồn và thể xác tách biệt (linh hồn có 90 máu riêng). Mỗi khi nhận một đòn trên 15% máu hiện tại (và không dưới 10 sát thương), chuyển sang dạng linh hồn, chuyển dịch lượng sát thương đó sang linh hồn: cắt lượng máu tương đương từ linh hồn trả về cho thể xác (sát thương gây tử vong thì không kích hoạt). Linh hồn hiển thị mờ với bóng khác; vì tách biệt với thể xác nên hiệu ứng trạng thái của thể xác không gắn lên linh hồn. Sau 1 giây, thể xác dịch chuyển về lại với linh hồn.'},
+  a:{n:'Hồn: Định',d:'Kéo bật linh hồn của kẻ địch gần nhất ra khỏi thể xác, bay tới điểm cách mình một quãng ngay phía trước và đứng yên tại đó trong 6 giây. Linh hồn không chịu lực nhưng vẫn bật được người kéo hồn và đồng minh của họ. Mỗi cú húc của phe mình vào hồn trừ thẳng máu chủ hồn bằng 50% sát thương hồn nhận vào (bỏ qua giảm sát thương). Hồn tự hút về thể xác khi tổng sát thương nhận vào từ 60 trở lên hoặc khi hết giờ. Ngay khi bị kéo tới chỗ đứng, hồn nhận 15 sát thương.',cd:9}},
 };
-const KEYS=Object.keys(T);
-const UL={steel:{n:'Địa chấn',d:'Nhảy lên rồi dậm mạnh xuống, tạo làn sóng xung kích quét toàn sàn gây 30 sát thương.',need:120,r:9999},
+const KEYS=Object.keys(T).filter(k=>!T[k].npc);/* npc: chỉ làm quái, không nằm trong danh sách chọn/bot/tháp */
+const UL={titan:{n:'Bước chân của Thế giới',d:'Mọc lên Cây Thế giới trong 8 giây: toàn bộ kẻ địch trên sân bị làm chậm 20%, khối lượng của Titan x2,5. Hết giờ, cây tàn lụi và biến mất.',need:110,r:9999},
+ steel:{n:'Địa chấn',d:'Nhảy lên rồi dậm mạnh xuống, tạo làn sóng xung kích quét toàn sàn gây 30 sát thương, đánh bật lùi và choáng cứng 2 giây các địch trúng.',need:95,r:9999},
  thief:{n:'Ám sát',d:'Dịch chuyển ra sau lưng đối thủ, gây 25 sát thương, làm choáng 1,5 giây và hồi 15 máu. Đánh dấu "Mục tiêu quen mặt" 3 giây: lần gây sát thương tiếp theo vào mục tiêu bị đánh dấu được nhân đôi.',need:90,r:260},
  dien:{n:'Lôi cầu',d:'4 giây: khối lượng 0, tốc độ cố định bằng tốc độ tối đa thường, không quán tính, khoá nitro. Liên tục phóng xung điện tầm 200: 1,5 sát thương mỗi 0,2 giây, chỉ gắn Giật điện 1 lần.',need:100,r:9999},
  doc:{n:'Bệnh không rõ nguyên nhân',d:'Gắn trạng thái "Nhiễm phóng xạ" lên toàn bộ kẻ địch trên bản đồ trong 5 giây: mỗi giây chịu 6 sát thương, và bị giết ngay lập tức nếu máu xuống dưới 10%.',need:100,r:9999},
@@ -281,18 +287,18 @@ forge:{n:'Thiên đe',d:'Gọi chiếc đe khổng lồ từ trời giáng xuố
 lancer:{n:'Thiên Thương Bách Xuyên',d:'Tụ lực 0,25 giây (hiện cảnh báo đường lao), rồi phóng xuyên một đường thẳng cực nhanh (1400 tốc độ, dài 500) về phía đối thủ gần nhất, cuốn theo mọi kẻ địch trên đường lao tới tận mép tường hoặc cột: 32 sát thương xuyên mọi hiệu ứng giảm sát thương. Nếu ghim vào tường hoặc cột, thêm Choáng 1,4 giây.',need:90,r:470},
  fiend:{n:'Huyết Giới Chân Thân',d:'3,8 giây hóa Ác Quỷ: giảm 25% sát thương nhận, +20% sát thương húc, chạy nhanh hơn. Mở Vùng Huyết Giới bán kính 160: mỗi 0,4 giây rút 3 máu mọi kẻ địch trong vùng và truyền 2 máu về cho bạn.',need:95,r:200},
 spectrum:{n:'Vết nứt Thời-Không',d:'Tạo một vết nứt không gian tại vị trí của mình và lập tức dịch chuyển bản thân vào không gian "Tĩnh trường" (một không gian riêng ngoài bản đồ, rộng bằng sàn Turntable; trong lúc chờ không ai ở bản đồ chạm tới được Spectrum). Vết nứt tồn tại 6 giây và hút kẻ địch gần nhất trong phạm vi 300 vào Tĩnh trường; nếu không ai bị hút vào, hết giờ Spectrum bị kéo ra tại vết nứt. Nếu có kẻ địch bị hút vào, Tĩnh trường đếm ngược 30 giây: toàn bộ chỉ số của Spectrum (sát thương, tốc độ, gia tốc, máu hiệu dụng) tăng gấp 1,7 lần, chiêu chủ động đổi thành Dịch chuyển, Spectrum được miễn tử một lần (hồi lại 30 máu) và hai bên chỉ đánh nhau trong Tĩnh trường. Hết giờ cả hai trở lại bản đồ tại vết nứt.',need:100,r:300},
- warstrife:{n:'Gồng phá xiềng xích',d:'Chỉ dùng được một lần mỗi ván. Phá huỷ hoàn toàn xiềng xích, hồi 40 máu. Vĩnh viễn từ đó: tốc độ tối đa +30%, kích thước +30%, khối lượng +40% và mỗi cú húc hút 40% sát thương gây ra thành máu.',need:160,r:9999},
- anima:{n:'Cấm Hồn Địa',d:'Gắn trạng thái "Mất hồn" cho tất cả kẻ địch trong 5 giây: khoá khả năng điều khiển và dùng chiêu (kể cả ult), đồng thời mỗi người rơi ra 1 hồn bên cạnh. Nhặt hồn gây 20 sát thương; khi hết Mất hồn, những ai bị nhặt hồn sẽ dính tiếp Loạn thần 2 giây.',need:90,r:9999},
+ warstrife:{n:'Gồng phá xiềng xích',d:'Chỉ dùng được một lần mỗi ván. Phá huỷ hoàn toàn xiềng xích, hồi 40 máu. Vĩnh viễn từ đó: tốc độ tối đa +20%, kích thước +15% (so với ban đầu), khối lượng +15% và mỗi cú húc hút 20% sát thương gây ra thành máu.',need:125,r:9999},
+ anima:{n:'Cấm Hồn Địa',d:'Gắn trạng thái "Mất hồn" cho tất cả kẻ địch trong 3 giây: khoá khả năng điều khiển và dùng chiêu (kể cả ult), đồng thời mỗi người rơi ra 1 hồn bên cạnh. Nhặt hồn gây 20 sát thương; khi hết Mất hồn, những ai bị nhặt hồn sẽ dính tiếp Loạn thần 2 giây.',need:90,r:9999},
 };
 for(const k in UL)T[k].u=UL[k];
 /* Độ khó (1 Dễ · 2 Trung bình · 3 Khó) và miêu tả ngắn hiện trên thẻ bóng */
 const DIFFS=[{n:'DỄ',c:0x4cd964,t:'#0b2a12'},{n:'TRUNG BÌNH',c:0xffc83d,t:'#3a2a00'},{n:'KHÓ',c:0xff4d6d,t:'#ffffff'}];
-const DIFF={steel:1,golem:1,windcharger:2,thief:1,reaper:1,lua:1,dien:1,doc:1,magnet:1,frostbite:2,lav:2,striker:2,devourer:2,jugg:2,forge:2,fiend:2,warstrife:2,portal:2,magic:2,celest:2,rapier:3,lancer:3,cubic:3,vector:3,echo:3,hexsword:3,spectrum:3,anima:3};
-const BLURB={steel:'Trâu bò chắc, ít bị hất, hoá thép đỡ đòn.',thief:'Hút máu, cướp nộ, tàng hình rồi ám sát.',dien:'Giật điện cộng dồn, sét đánh từ xa.',doc:'Rải khí độc khắp sân rồi kích nổ.',lua:'Để lại dải lửa, hoá rồng thiêu đốt.',reaper:'Lưỡi hái tự xoay hút máu, lướt chém.',portal:'Mở cổng dịch chuyển, húc đôi sau khi qua.',golem:'Nặng, hất văng xa, lăn đá húc đau.',windcharger:'Né gió ngày càng cao, hoá gió xuyên sân, lốc xoáy hút địch.',frostbite:'Làm chậm, bỏng lạnh, phun băng tầm gần.',magnet:'Từ trường làm chậm, hút đẩy và hố đen.',rapier:'Đâm xuyên điểm yếu theo hướng, sát thương cao.',lav:'Tự đâm kiếm khi lao, ném hoa gây choáng.',striker:'Rê bóng đá, sút xa gây choáng.',cubic:'Tích khối lập phương, hút kéo giữa các khối.',devourer:'Nuốt phân hồn để gây sát thương và hồi máu.',vector:'Càng va chạm càng nhanh, bẻ vector cả sân.',magic:'Rút bài may rủi, hộp hề nổ, ảo ảnh.',echo:'Bóng mờ đi sau, sóng vang, tua ngược thời gian.',celest:'Hai sao đỡ đạn, đặt điểm tinh tú, mưa thiên thạch.',jugg:'Tích đà lăn ủi, miễn khống chế khi cuồng nộ.',hexsword:'Rèn 6 loại kiếm, mỗi loại một đặc tính.',forge:'Tích nhiệt, đập búa khổng lồ, giáng thiên đe.',lancer:'Tích đà xung phong, đâm xuyên mọi bóng.',fiend:'Càng mất máu càng điên, móc huyết xích địch.',spectrum:'Thấy trước đường đi, làm chậm thời gian.',warstrife:'Hai giáo, chiến kỳ phóng xung, gồng phá xích.',anima:'Tách hồn và xác, kéo hồn địch ra để đánh.'};
+const DIFF={titan:1,steel:1,golem:1,windcharger:2,thief:1,reaper:1,lua:1,dien:1,doc:1,magnet:1,frostbite:2,lav:2,striker:2,devourer:2,jugg:2,forge:2,fiend:2,warstrife:2,portal:2,magic:2,celest:2,rapier:3,lancer:3,cubic:3,vector:3,echo:3,hexsword:3,spectrum:3,anima:3};
+const BLURB={titan:'Cổ thụ lì đòn, tự hồi máu, rễ lan và Cây Thế giới.',steel:'Trâu bò chắc, ít bị hất, hoá thép đỡ đòn.',thief:'Hút máu, cướp nộ, tàng hình rồi ám sát.',dien:'Giật điện cộng dồn, sét đánh từ xa.',doc:'Rải khí độc khắp sân rồi kích nổ.',lua:'Để lại dải lửa, hoá rồng thiêu đốt.',reaper:'Lưỡi hái tự xoay hút máu, lướt chém.',portal:'Mở cổng dịch chuyển, húc đôi sau khi qua.',golem:'Nặng, hất văng xa, lăn đá húc đau.',windcharger:'Né gió ngày càng cao, hoá gió xuyên sân, lốc xoáy hút địch.',frostbite:'Làm chậm, bỏng lạnh, phun băng tầm gần.',magnet:'Từ trường làm chậm, hút đẩy và hố đen.',rapier:'Đâm xuyên điểm yếu theo hướng, sát thương cao.',lav:'Tự đâm kiếm khi lao, ném hoa gây choáng.',striker:'Rê bóng đá, sút xa gây choáng.',cubic:'Tích khối lập phương, hút kéo giữa các khối.',devourer:'Nuốt phân hồn để gây sát thương và hồi máu.',vector:'Càng va chạm càng nhanh, bẻ vector cả sân.',magic:'Rút bài may rủi, hộp hề nổ, ảo ảnh.',echo:'Bóng mờ đi sau, sóng vang, tua ngược thời gian.',celest:'Hai sao đỡ đạn, đặt điểm tinh tú, mưa thiên thạch.',jugg:'Tích đà lăn ủi, miễn khống chế khi cuồng nộ.',hexsword:'Rèn 6 loại kiếm, mỗi loại một đặc tính.',forge:'Tích nhiệt, đập búa khổng lồ, giáng thiên đe.',lancer:'Tích đà xung phong, đâm xuyên mọi bóng.',fiend:'Càng mất máu càng điên, móc huyết xích địch.',spectrum:'Thấy trước đường đi, làm chậm thời gian.',warstrife:'Hai giáo, chiến kỳ phóng xung, gồng phá xích.',anima:'Tách hồn và xác, kéo hồn địch ra để đánh.'};
 const GROUPS=[{id:'melee',n:'MELEE',c:0xff8a2a},{id:'ranged',n:'RANGED',c:0x2ee6ff},{id:'agility',n:'AGILITY',c:0x7dff8a},{id:'tank',n:'TANK',c:0x9fb4d8},{id:'dot',n:'DOT',c:0xb56cff}];
 /* @LOCK:PICK Mỗi bóng có danh sách tag; bóng xuất hiện ở MỌI section có tag tương ứng (kiểu MOBA). Thêm/sửa tag là bóng tự vào/ra section. */
 const TAGS={/* tag đầu = vai trò chính (tag không còn ảnh hưởng nộ cần cho ult) */
- /* TANK */   steel:['tank','melee'],golem:['tank','melee'],
+ /* TANK */   steel:['tank','melee'],titan:['tank','melee'],golem:['tank','melee'],
  /* MELEE */  jugg:['melee','tank'],forge:['melee','tank'],lancer:['melee','agility'],fiend:['melee','agility'],thief:['melee','agility'],rapier:['melee','agility'],lav:['melee','agility'],
  /* DOT */    reaper:['melee','dot'],devourer:['melee','dot'],hexsword:['melee','dot'],doc:['dot','melee'],lua:['dot','ranged'],dien:['dot','ranged'],
  /* RANGED */ celest:['ranged','dot'],frostbite:['ranged','dot'],magnet:['ranged'],striker:['ranged','agility'],cubic:['ranged','tank'],vector:['ranged','agility'],magic:['ranged','agility'],
@@ -741,9 +747,9 @@ const Combat=(()=>{
 /* ▸ MODULE kits/classic — Hành vi va chạm (Combat.kit) của các bóng gốc: steel, rapier, striker, reaper, thief, dien, doc, magic, golem (Inferno 'lua' nay ở kits/fireball) */
 /* Tách khỏi engine/combat để Combat chỉ chứa công thức chung; thêm bóng mới = thêm Combat.kit('mã',{...}) trong module của bóng đó. */
  Combat.kit('steel',{
-  soak:b=>b.ss>0?.7:1,
+  take:(sc,t,d)=>t.ss>0?.6:1,/* Siêu thép: giảm 40% mọi loại sát thương nhận (take, không áp dụng cho đòn xuyên) */
   thorns:(sc,a,b,d)=>{if(b.ss>0&&!sc.nrf){const r=sc.hurt(a,d*Combat.CFG.THORNS,b);sc.pop(a.x,a.y-a.r-6,r===false?'Né!':Math.round(r),'#aab8d8');sc.spark((a.x+b.x)/2,(a.y+b.y)/2,0xdbe4f5,12);sc.cameras.main.shake(110,.004)}},
-  kb:b=>b.ss>0?0:.25});
+  kb:b=>b.ss>0?0:.4});
 Combat.kit('rapier',{noHit:a=>a.ut>0});
 Combat.kit('striker',{
   defend:(sc,a,b,imp)=>{if(sc.sb&&sc.sb.h===b&&imp>150)sc.sbLoose(b,a)},
@@ -3571,6 +3577,61 @@ Kits.addStep('post',50,'waveStep',1);
 /* ----- Hook vẽ mặt bóng (scene/draw → deco) · cờ dynDeco/fixDeco (bake thân bóng) · hasSword ----- */
 Skills.def('golem',{decoDraw:function(g,x,y,r,al,a,h){const c2=h.c2,P=h.P,L=h.L,D=h.D,Y=h.Y;L(-.65,-.3,-.12,0,.07,0x2a1c14,.75);L(-.12,0,.2,.36,.07,0x2a1c14,.75);L(.2,.36,.08,.72,.07,0x2a1c14,.75);L(.55,-.5,.22,-.12,.06,0x2a1c14,.7);D(.42,.32,.24,0x000000,.12);D(-.4,.4,.18,0xffffff,.1);}});
 </script>
+<script data-module="kits/titan">
+/* ▸ MODULE kits/titan — Kit Titan (key 'titan'): Sinh lực rừng xanh (bị động), Cổ thụ rung chuyển (chủ động), Bước chân của Thế giới (ult) */
+const TI={regen:2,regenT:.7,rootR:200,rootDmg:2,rootT:.5,rootN:8,tree:8,massK:2.5,bark:0x4a3019,wood:0x6b4a2a,wood2:0x8a6436,leaf:0x4f9a3a,leaf2:0x8fdc5a};
+Status.DEFS.worldslow={n:'Rễ Thế giới',type:'slow',c:0x8fdc5a,acc:.8,spd:.8,fx:'ring'};
+Zones.add({k:'titree',arr:'tiTree',name:'Cây Thế giới',live:e=>e.own&&e.l>0,pts:e=>[e],mini:{shape:'ring',size:4}});
+const tiLeaf=(g,x,y,a,s,c,al)=>{const ca=Math.cos(a),sa=Math.sin(a);g.fillStyle(c,al).fillTriangle(x-ca*s,y-sa*s,x-sa*s*.55,y+ca*s*.55,x+ca*s,y+sa*s).fillTriangle(x-ca*s,y-sa*s,x+sa*s*.55,y-ca*s*.55,x+ca*s,y+sa*s)};
+/* rễ ngoằn ngoèo từ (x,y) theo góc a, dài len */
+const tiRoot=(g,x,y,a,len,w,ph,al)=>{let px=x,py=y;for(let i=1;i<=8;i++){const u=i/8,off=Math.sin(u*9+ph)*9*u,qx=x+Math.cos(a)*len*u-Math.sin(a)*off,qy=y+Math.sin(a)*len*u+Math.cos(a)*off;
+ g.lineStyle(w*(1-u*.8)+1,TI.bark,al).lineBetween(px,py,qx,qy);g.lineStyle(w*(1-u*.8)*.4,TI.wood2,al*.8).lineBetween(px,py,qx,qy);if(i%3===0)tiLeaf(g,qx,qy,a+(i%2?1:-1),5,TI.leaf2,al);px=qx;py=qy}};
+/* vành rễ + lá bọc ngoài thân */
+const tiWreath=(g,x,y,r,al,t)=>{for(let k=0;k<2;k++){g.lineStyle(r*.09,k?TI.wood2:TI.bark,al).beginPath();for(let i=0;i<=24;i++){const a=i/24*PI*2+k*.4,d=r*(1.04+.07*Math.sin(a*5+k*PI)),px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;i?g.lineTo(px,py):g.moveTo(px,py)}g.strokePath()}
+ for(let i=0;i<9;i++){const a=i/9*PI*2+.2;tiLeaf(g,x+Math.cos(a)*r*1.12,y+Math.sin(a)*r*1.12,a+1+Math.sin(t*2+i)*.2,r*.24,i%2?TI.leaf:TI.leaf2,al)}};
+Kits.define('titan',{kinds:['titan'],state:()=>({tiTree:[]}),methods:{
+tiStep(dt,fight){
+ for(const b of this.bl){if(b.k!=='titan'||b.dead){if(b.tiN)b.tiN=0;continue}
+  /* bị động: gom lượng máu đã mất rồi hồi dần */
+  if(b.tiHp!==undefined&&b.hp<b.tiHp)b.tiPool=(b.tiPool||0)+(b.tiHp-b.hp);
+  b.tiPool=Math.max(0,Math.min(b.tiPool||0,b.max-b.hp));
+  if(fight&&b.tiPool>0){b.tiRg=(b.tiRg||0)+dt;if(b.tiRg>=TI.regenT){b.tiRg-=TI.regenT;const h=Math.min(TI.regen,b.tiPool);b.tiPool-=h;this.healBy(b,h)}}else b.tiRg=0;
+  b.tiHp=b.hp;
+  /* chủ động: rễ gây sát thương theo nhịp */
+  if(fight&&b.tiN>0){b.tiT+=dt;if(b.tiT>=TI.rootT){b.tiT-=TI.rootT;b.tiN--;
+    if(NetSync.owns(this,b))for(const q of this.bl){if(q.dead||q.team===b.team||Math.hypot(q.x-b.x,q.y-b.y)>TI.rootR+q.r*.5)continue;NetSync.emit(this,b,'ti.root',b,q)}}}}
+ for(const w of this.tiTree){w.l-=dt;w.age+=dt;if(w.own.dead)w.l=0;
+  if(fight&&w.l>0)for(const q of this.bl)if(!q.dead&&q.team!==w.own.team)this.addSt(q,'worldslow',.25,w.own)}
+ /*@LOCK:PRUNE*/prune(this.tiTree,w=>w.l>0)},
+tiFx(g){const t=this.tt||0;
+ for(const w of this.tiTree){const gr=Math.min(1,w.age/.6),al=Math.min(1,w.l/1.2),x=w.x,y=w.y,h=110*gr,dry=w.l<1.2,c1=dry?0x8a6a2a:TI.leaf,c2=dry?0xb89442:TI.leaf2;
+  for(let i=0;i<7;i++)tiRoot(g,x,y,i/7*PI*2+.3,70*gr,10,i,.7*al);
+  g.fillStyle(TI.bark,.8*al).fillTriangle(x-22*gr,y+8,x+22*gr,y+8,x,y-h);g.fillStyle(TI.wood2,.7*al).fillTriangle(x-8*gr,y+4,x+6*gr,y+4,x,y-h*.9);
+  for(const p of [[-48,-.8,34],[48,-.8,34],[-28,-1.12,38],[28,-1.12,38],[0,-1.32,42],[0,-.9,40]]){const sx=x+p[0]*gr+Math.sin(t*1.5+p[0])*2,sy=y+p[1]*h;g.fillStyle(c1,.38*al).fillCircle(sx,sy,p[2]*gr);g.fillStyle(c2,.3*al).fillCircle(sx-6,sy-7,p[2]*gr*.6)}
+  for(let i=0;i<14;i++){const u=(t*.22+i/14)%1;tiLeaf(g,x+Math.sin(i*2.7+t)*70,y-h*1.2+u*h*1.3,t*2+i,5,i%2?c1:c2,(1-u)*al)}
+  g.lineStyle(2,c2,.5*al).strokeEllipse(x,y+6,150*gr,50*gr)}
+ for(const b of this.bl){if(b.k!=='titan'||b.dead||!(b.tiN>0))continue;
+  const el=(TI.rootN-b.tiN)*TI.rootT+b.tiT,gr=Math.min(1,el/.35),pu=1-Math.min(1,b.tiT/.3);
+  g.fillStyle(TI.leaf,.07+.05*pu).fillCircle(b.x,b.y,TI.rootR*gr);g.lineStyle(2,TI.leaf2,.45+.35*pu).strokeCircle(b.x,b.y,TI.rootR*gr);
+  for(let i=0;i<11;i++)tiRoot(g,b.x,b.y,i/11*PI*2,TI.rootR*gr,9,i*1.7+Math.sin(t*3+i),.85)}}
+}});
+Skills.declare('titan','self','global');
+NetSync.def('ti.root',function(b,q){if(!b||!q||q.dead)return;const r=Combat.dot(this,q,TI.rootDmg,b,0);if(r!==false){this.pop(q.x,q.y-q.r-6,Math.round(r),'#b9f58a');this.spark(q.x,q.y,TI.leaf2,4)}});
+Skills.def('titan',{
+  cast:function(b){b.tiN=TI.rootN;b.tiT=0;this.ring(b.x,b.y,b.r*4,TI.leaf2);this.spark(b.x,b.y,TI.wood2,16);SFX.play('slam',.6);this.cameras.main.shake(200,.008)},
+  ult:function(b,o,cm,u,k){b.ut=TI.tree;b.m=mass(k)*TI.massK;this.tiTree.push({own:b,x:b.x,y:b.y,l:TI.tree,age:0});this.ring(b.x,b.y,160,TI.leaf2);this.spark(b.x,b.y,TI.leaf,26);SFX.play('chime',.9);cm.shake(300,.012)},
+  endUlt:function(b){b.m=mass(b.k)}
+});
+Skills.def('titan',{
+  aiWant:function(b,d){return d<TI.rootR-10},
+  decoDraw:function(g,x,y,r,al,a,h){const L=h.L,D=h.D;D(0,0,.72,0x3a2412,.35);D(0,0,.5,0x8a6436,.45);D(0,0,.3,0x5a3c20,.7);D(0,0,.12,0xc9a066,.8);
+   L(-.8,-.35,-.3,-.05,.1,0x3a2412,.9);L(-.3,-.05,-.45,.7,.08,0x3a2412,.9);L(.75,-.5,.25,-.1,.1,0x3a2412,.9);L(.25,-.1,.6,.55,.08,0x3a2412,.9);D(-.42,-.52,.17,0x4f9a3a,.95);D(.5,.42,.15,0x8fdc5a,.95)},
+  drawFront:function(g,b,fy,r,al){tiWreath(g,b.x,fy,r,al,this.tt||0)},
+  pickDraw:function(g,x,y,r){tiWreath(g,x,y,r,1,0)}
+});
+Kits.addStep('main',56,'tiStep');
+Kits.addFx('beforeBalls',55,'tiFx');
+</script>
 <script data-module="kits/toxic">
 /* ▸ MODULE kits/toxic — Kit Plague (mã 'doc', thay Toxic): vùng khí độc, kích nổ, nhiễm phóng xạ */
 /* ----- Kit Plague: 300 máu, 9 sát thương húc.
@@ -3714,17 +3775,17 @@ Skills.def('doc',{dynDeco:1,decoDraw:function(g,x,y,r,al,a,h){const c2=h.c2,P=h.
 <script data-module="kits/fireball">
 /* ▸ MODULE kits/fireball — Kit Inferno (mã 'lua'): Hoả cước (dải lửa), Long phạt (Ấn hoả chủng), Vuốt đỏ rực, Chân long hiển hình; đạn lửa fb */
 /* ----- Kit Inferno: 320 máu, 11 sát thương húc.
-   Bị động 1 "Hoả cước": bóng đi tới đâu để lại các nút lửa trên sàn (floor); địch chạm nút lửa bị đốt 'ifburn' 3s, mỗi lần chạm cộng thêm 1 tầng (tối đa 4, mỗi tầng tăng sát thương mỗi nhịp).
-   Bị động 2 "Long phạt": Ấn hoả chủng = b.ifs={n,pn,own} trên kẻ địch (vòng 24 ngọn lửa). Inferno húc +4 · mỗi nhịp đốt của Inferno +1 · đồng đội húc +2 (đốt của đồng đội không cộng) · Vuốt đỏ rực +10 · đủ 24 ấn nổ 60 sát thương.
-   Chủ động "Vuốt đỏ rực": quạt vuốt tầm 150, 20 sát thương, +10 ấn. Ult "Chân long hiển hình" (nộ 130): b.air=1 trong dragonT giây, tự xả cầu lửa 5 sát thương + đốt.
+   Bị động 1 "Hoả cước": bóng đi tới đâu để lại các nút lửa trên sàn (floor); địch chạm nút lửa bị đốt 'ifburn' 3s, chạm lại chỉ gia hạn, không cộng dồn (2,5 sát thương mỗi giây).
+   Bị động 2 "Long phạt": Ấn hoả chủng = b.ifs={n,pn,own} trên kẻ địch (vòng 24 ngọn lửa). Inferno húc +3 · mỗi nhịp đốt của Inferno +1 · đồng đội húc +1 · Vuốt đỏ rực +5 · ấn mất 1/s khi 1s không bị Inferno gây sát thương · đủ 24 ấn nổ 25 sát thương.
+   Chủ động "Vuốt đỏ rực": quạt vuốt tầm 150, 20 sát thương, +5 ấn. Ult "Chân long hiển hình" (nộ 130): b.air=1 trong dragonT giây, tự xả cầu lửa 5 sát thương + đốt.
    Dữ liệu: scene.ifl (nút lửa) · scene.ifx (hiệu ứng vuốt/nổ) · b.ifs (ấn trên nạn nhân) · b.ifcd (hồi chạm lửa) · b.ifgt (nhịp phun lửa khi ult)
    HÌNH ẢNH (mỗi hiệu ứng mang một thông tin): dải lửa = vùng nguy hiểm + tuổi thọ (bùng → cháy → than hồng) · vòng ấn = tiến độ tới vụ nổ (nóng trắng khi sắp nổ) · vệt vuốt = tầm/hướng quạt · vết cào = xác nhận trúng · rồng = trạng thái ult, hàm hé theo nhịp bắn
    Helper vẽ dùng chung: ifFlame (ngọn lửa 3 lớp, cong, có hướng) · ifStrip (vệt cong thon hai đầu) · ifSlash (vệt thẳng thon hai đầu) · IFE (hiệu ứng theo loại trong scene.ifx)
    methods: fbAdd, fbStep, fbFx, ifIgnite, ifSeal, ifBoom, ifClaw, ifBreath, ifStep, ifFloor, ifFx, ifDragon, airLift ----- */
 const IFD={
  trailGap:16,trailLife:4.5,trailR:16,trailMax:110,/* Hoả cước: cứ 16px để lại 1 nút lửa bán kính 16, tồn tại 4,5s */
- igCd:.5,burnT:3,burnTick:.5,burnDmg:1.2,burnMax:4,/* đốt 3s, mỗi 0,5s gây 1,2 sát thương x số tầng (tối đa 4 tầng); mỗi nút lửa chỉ đốt lại một nạn nhân sau 0,5s */
- sealMax:24,sealHit:4,sealAlly:2,sealTick:1,sealClaw:10,boom:60,boomR:90,/* Ấn hoả chủng: đủ 24 nổ 60 sát thương (bán kính hiệu ứng 90) */
+ igCd:.5,burnT:3,burnTick:1,burnDmg:2.5,sealGap:1,sealDecay:1,/* đốt 3s, mỗi 1s gây 2,5 sát thương, không cộng dồn; ấn mất sealDecay/s sau sealGap giây không bị Inferno gây sát thương; mỗi nút lửa chỉ đốt lại một nạn nhân sau 0,5s */
+ sealMax:24,sealHit:3,sealAlly:1,sealTick:1,sealClaw:5,boom:25,boomR:90,/* Ấn hoả chủng: đủ 24 nổ 25 sát thương (bán kính hiệu ứng 90) */
  clawR:150,clawHalf:1.1,clawDmg:20,/* Vuốt đỏ rực: bán kính 150, nửa góc quạt 1,1 rad (~63°), 20 sát thương */
  dragonT:4,dragonGap:.25,dragonDmg:5,dragonV:430,lift:46,dragonSpd:1.2/* Chân long: bay 4s, mỗi 0,25s 1 cầu lửa 5 sát thương, nhanh hơn 20% */
 };
@@ -3784,7 +3845,7 @@ Status.DEFS.ifburn={n:'Hoả cước',type:'dot',c:0xff6a1a,tick:IFD.burnTick,dm
 Status.FX.ifburn=(sc,g,b,fy,r,c)=>{const s=b.st.ifburn,n=(s&&s.n)||1,t=sc.tt,m=3+n*2;
  for(let i=0;i<m;i++){const a=t*.7+i*2*PI/m,px=b.x+Math.cos(a)*r*.82,py=fy+Math.sin(a)*r*.62+r*.15;
   ifFlame(g,px,py,-PI/2,5+n*.9,9+n*2.6+3*Math.sin(t*13+i*2.3),Math.cos(a)*.5,t*11+i*2.9,0,.92,2)}};
-/* Va chạm: Inferno húc trúng +4 ấn; đồng đội của Inferno húc kẻ địch đang có ấn +2 ấn (hook toàn cục Combat.watchHit, không rẽ nhánh trong Combat) */
+/* Va chạm: Inferno húc trúng +3 ấn; đồng đội của Inferno húc kẻ địch đang có ấn +1 ấn (hook toàn cục Combat.watchHit, không rẽ nhánh trong Combat) */
 Combat.watchHit((sc,a,b,real)=>{if(b.dead||a.team===b.team)return;
  if(a.k==='lua'){sc.ifSeal(b,a,IFD.sealHit);return}
  const s=b.ifs;if(s&&s.own&&!s.own.dead&&s.own!==a&&s.own.team===a.team)sc.ifSeal(b,s.own,IFD.sealAlly)});
@@ -3799,13 +3860,13 @@ fbFx(g){const t=this.tt;for(const f of this.fb){
  if(f.ib){const an=Math.atan2(-f.vy,-f.vx);g.fillStyle(0xff5a1a,.2).fillCircle(f.x,f.y,18);ifFlame(g,f.x,f.y,an,15,38+4*Math.sin(t*30+f.id),0,t*18+f.id,0,.95,3);g.fillStyle(0xfff2b0,1).fillCircle(f.x,f.y,4.6).fillStyle(0xffffff,.9).fillCircle(f.x,f.y,2.4)}
  else if(f.ice)g.fillStyle(0x45b8f0,.4).fillCircle(f.x,f.y,12).fillStyle(0x9fdcff,1).fillCircle(f.x,f.y,7).fillStyle(0xffffff,1).fillCircle(f.x,f.y,3.5);
  else g.fillStyle(0xff5a1a,.4).fillCircle(f.x,f.y,13).fillStyle(0xffa12a,1).fillCircle(f.x,f.y,8).fillStyle(0xfff2b0,1).fillCircle(f.x,f.y,4)}},
-/* Hoả cước: đốt thêm 1 tầng (tối đa burnMax), gia hạn 3s */
-ifIgnite(t,own){if(!t||t.dead||t.air||!own)return;const s=Status.get(t,'ifburn'),n=Math.min(IFD.burnMax,((s&&s.n)||0)+1),dmg=Math.round(IFD.burnDmg*n*10)/10;
- if(this.addSt(t,'ifburn',IFD.burnT,own,{n,dmg})&&!s){this.pop(t.x,t.y-t.r-24,'ĐỐT','#ffb066');this.spark(t.x,t.y,0xff8a1f,6)}},
+/* Hoả cước: đốt 3s, không cộng dồn (chạm lại chỉ gia hạn) */
+ifIgnite(t,own){if(!t||t.dead||t.air||!own)return;const s=Status.get(t,'ifburn');
+ if(this.addSt(t,'ifburn',IFD.burnT,own,{n:1,dmg:IFD.burnDmg})&&!s){this.pop(t.x,t.y-t.r-24,'ĐỐT','#ffb066');this.spark(t.x,t.y,0xff8a1f,6)}},
 /* Long phạt: gắn / cộng Ấn hoả chủng lên kẻ địch t. n=0 chỉ hiện vòng ấn (nhận sát thương từ Inferno); đủ sealMax thì nổ */
 ifSeal(t,own,n){if(!t||t.dead||t.air||!own||t.team===own.team)return;
  let s=t.ifs;if(!s||!s.own||s.own.dead)s=t.ifs={n:0,pn:0,own,t0:this.tt,born:this.tt};
- if(n<=0)return;s.pn=Math.min(IFD.sealMax,s.n|0);s.n+=n;s.t0=this.tt;
+ if(n<=0)return;s.pn=Math.min(IFD.sealMax,s.n|0);s.n+=n;s.t0=this.tt;s.hit=this.tt;
  if(s.n>=IFD.sealMax){if(this.lanS()&&!this.nsIn){if(NetSync.owns(this,own))NetSync.emit(this,own,'if.boom',t,own,Math.max(0,s.n-IFD.sealMax))/* LAN: chỉ chủ Inferno quyết định nổ (60 sát thương áp thẳng ở cả hai máy, số ấn dư lấy theo chủ) → không còn nổ đôi / giật ngược HP */}else this.ifBoom(t,s)}},
 ifBoom(t,s,rem){const own=s.own;s.n=rem===undefined?Math.max(0,s.n-IFD.sealMax):rem;
  s.pn=s.n;this.spark(t.x,t.y,0xff8a2a,12);this.cameras.main.shake(220,.011);
@@ -3829,6 +3890,9 @@ ifBreath(b,o){const f=(o&&o!==b&&!o.dead&&o.team!==b.team)?o:null,a=(f?Math.atan
  this.fbAdd({x:hx,y:hy,vx:Math.cos(a)*IFD.dragonV,vy:Math.sin(a)*IFD.dragonV,l:1.4,own:b,ul:1,ib:1,dm:IFD.dragonDmg})},
 /* mỗi bước (chỉ khi đánh): để lại nút lửa, kiểm tra địch chạm lửa, tuổi hiệu ứng */
 ifStep(dt){for(const q of this.bl)if(q.ifcd>0)q.ifcd-=dt;
+ for(const q of this.bl){const s=q.ifs;if(!s||!s.own)continue;/* ấn mất dần khi không bị Inferno gây sát thương trong sealGap giây */
+  if(s.n>0&&this.tt-(s.hit===undefined?-1e9:s.hit)>=IFD.sealGap){s.n=Math.max(0,s.n-IFD.sealDecay*dt);s.pn=Math.min(s.pn|0,Math.floor(s.n))}
+  if(s.n<=0)q.ifs=null}
  for(const b of this.bl){if(b.k!=='lua'||b.dead)continue;
   if(b.air||this.ph!=='fight'){b.ifpx=undefined;b.iflast=null;continue}
   if(b.ifpx===undefined){b.ifpx=b.x;b.ifpy=b.y;continue}
@@ -5015,9 +5079,21 @@ NetSync.hook('clBeamHit',own=>own);
 Skills.def('celest',{dynDeco:1,decoDraw:function(g,x,y,r,al,a,h){const c2=h.c2,P=h.P,L=h.L,D=h.D,Y=h.Y;this.clFace(g,x,y,r,al,a);}});
 </script>
 <script data-module="kits/steel-thief">
-/* ▸ MODULE kits/steel-thief — Kit rỗng của Steel/Thief (logic nằm ở Skills/Combat/Status) */
+/* ▸ MODULE kits/steel-thief — Steel: sóng Địa chấn riêng (stLand/stWaveStep); Thief: logic nằm ở Skills/Combat/Status */
 /* ----- Kit Steel / Thief: không có hàm scene riêng. Kỹ năng/ult (Skills.def) ở cuối module này, bị động ở kits/classic (Combat.kit), hiệu ứng ở Status ----- */
-Kits.define('steel',{kinds:['steel']});
+Kits.define('steel',{kinds:['steel'],state:()=>({stw:[]}),methods:{
+/* Địa chấn: đáp đất tạo sóng xung kích riêng của Steel (không dùng sóng của kit khác) */
+stLand(b){this.nrg=1;this.sweep(b,b.x,b.y,520);this.nrg=0;this.stw.push({id:this.bl.indexOf(b)*100000+(b.swn=(b.swn|0)+1),x:b.x,y:b.y,R:20,own:b,hs:[]});
+ this.ring(b.x,b.y,120,0xffffff);this.ring(b.x,b.y,70,0xdbe4f5);this.spark(b.x,b.y,0xdbe4f5,30);this.cameras.main.shake(400,.02);this.fz=.15;b.sq=2.4},
+stWaveStep(dt){for(const w of this.stw){w.R+=720*dt;if(!NetSync.owns(this,w.own))continue;for(const o of this.bl){if(o.team===w.own.team||o.dead||w.hs.includes(o)||Math.hypot(o.x-w.x,o.y-w.y)>w.R)continue;w.hs.push(o);NetSync.emit(this,w.own,'st.hit',w.id,w.own,o,w.x,w.y)}}
+ /*@LOCK:PRUNE*/prune(this.stw,w=>w.R<1100)}
+}});
+NetSync.def('st.hit',function(id,own,o,x,y){if(!own||!o||o.dead)return;const w=NetSync.byId(this.stw,id);if(w&&!w.hs.includes(o))w.hs.push(o);
+ const r=this.hurtAs(o,30,own,1);
+ if(r!==false){const n=Math.hypot(o.x-x,o.y-y)||1,kk=this.kf(o);o.vx+=(o.x-x)/n*800*kk;o.vy+=(o.y-y)/n*800*kk;this.addSt(o,'lstun',2,own);/* choáng cứng; lstun hãm vận tốc nên lực đẩy phải lớn mới thấy bật lùi */this.pop(o.x,o.y-o.r-6,Math.round(r)+'!','#dbe4f5');this.spark(o.x,o.y,0xdbe4f5,16);this.cameras.main.shake(200,.01)}
+ else this.pop(o.x,o.y-o.r-6,'Né!','#c9a6ff')});
+Kits.addStep('post',51,'stWaveStep',1);
+Kits.addFx('world',66,function(g){for(const w of this.stw){const al=cl(1-w.R/1000,0,1);g.lineStyle(14,0xdbe4f5,.5*al).strokeCircle(w.x,w.y,w.R).lineStyle(4,0xffffff,.9*al).strokeCircle(w.x,w.y,w.R)}});
 /* (hồi máu từ hút máu đã chuyển sang scene/skill-glue: healBy) */
 Kits.define('thief',{kinds:['thief']});
 
@@ -5025,7 +5101,7 @@ Kits.define('thief',{kinds:['thief']});
 Skills.def('steel',{
   cast:function(b,o,dir,pt,d,k){b.ss=3;b.vx=b.vy=0;this.ring(b.x,b.y,70,0xdbe4f5);this.spark(b.x,b.y,0xdbe4f5,14);this.cameras.main.shake(120,.006)},
   ult:function(b,o,cm,u,k){b.ut=1;b.air=1;this.ring(b.x,b.y,70,0xdbe4f5);this.spark(b.x,b.y,0xdbe4f5,14)},
-  endUlt:function(b){b.air=0;this.land(b)}
+  endUlt:function(b){b.air=0;this.stLand(b)}
 });
 Skills.def('thief',{
   cast:function(b,o,dir,pt,d,k){b.gh=1.6;this.ring(b.x,b.y,50,0xffd27a)},
@@ -5612,7 +5688,7 @@ Skills.def('spectrum',{dynDeco:1,decoDraw:function(g,x,y,r,al,a,h){const c2=h.c2
    hoa văn thân xoay theo b.rot. Hiệu ứng kỹ năng dùng HÌNH HỌC (vành nhiều lớp, nêm lực, vệt chém, khói nhiều lớp, flash, vết cháy) — hạt chỉ là bụi nền ít. ----- */
 /* ----- Kit Warstrife · methods: wsAim, wsPlace, wsIn, wsStep, wsUlt, wsEnd, wsPar, wsBack, wsDraw, wsAura, wsIdle, wsFx, wsPickDraw ----- */
 /* Dữ liệu trên bóng: wsBr, wsBrT (lúc phá xiềng), wsSp (lò xo 2 giáo). Kit: wsf (chiến kỳ: pt nhịp xung, sw sóng, age tuổi để mọc lên), wsQ (vết nứt), wsSh (mảnh xích), wsSmk (khói), wsSnp (flash lúc đứt), wsImp (vệt chém khi xung trúng), wsP (bụi nền, tối đa WSPMAX). */
-const WSR=300,WSPERIOD=1,WSDUR=8,WSDMG=5,WSHEAL=5,WSBUFF=1.3,WSPASS=1.5,WSACC=1.2,WSULTHEAL=40,WSULTSPD=1.3,WSULTR=1.3,WSULTM=1.4,WSDRAIN=.4,WSPLACE=360,WSBRK=.24,WSPMAX=160,WSLK=44,WSLAND=.55,WSFADE=.9;/* WSLAND: giây chiến kỳ rơi từ trên không xuống · WSFADE: giây mờ dần ở cuối tuổi thọ (trước đó giữ nguyên độ đậm) */
+const WSR=230,WSPERIOD=1,WSDUR=8,WSDMG=5,WSHEAL=5,WSBUFF=1.3,WSACC=1.2,WSULTHEAL=40,WSULTSPD=1.2,WSULTR=1.15,WSULTM=1.15,WSDRAIN=.2,WSPLACE=360,WSBRK=.24,WSPMAX=160,WSLK=44,WSLAND=.55,WSFADE=.9;/* WSLAND: giây chiến kỳ rơi từ trên không xuống · WSFADE: giây mờ dần ở cuối tuổi thọ (trước đó giữ nguyên độ đậm) */
 const WSGOLD=0xffc83a,WSGOLD2=0xfff2b0,WSGOLDD=0x9a6a14,WSRED=0x6e0a16,WSRED2=0xc41e2c,WSRED3=0xff5a4a,WSIRON=0x9aa2b4,WSIRON2=0x5e6678,WSSTEEL=0xd8dfee,WSWOOD=0x4a2c16,WSWOOD2=0x6e4424,WSDARK=0x1a0508,WSCLOTH=0x9a0b17,WSCLOTH2=0x3e0409,WSBLD=0x7a0610,WSBLD2=0xb80f1d,WSBLD3=0xe5222f,WSIVORY=0xf4ecd6,WSIVORY2=0xcfc29d;
 const wsDist=L=>60+cl((L-28)/92,0,1)*(WSPLACE-60);
 const wsHash=(a,b)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.floor(v)};
@@ -5970,7 +6046,7 @@ wsUltBtn(h,b,top){const t=this.tt||0,x=ULX,y=ULY,q=b.wsUsed?1:cl((b.rg||0)/T.war
 Skills.declare('warstrife','point:360','self');
 Combat.kit('warstrife',{
  soak:()=>.7,/* chỉ giảm sát thương nhận từ va chạm (không giảm kỹ năng/đốt/...) */
- mul:(sc,a)=>WSPASS*(sc.wsIn(a)?WSBUFF:1),
+ mul:(sc,a)=>sc.wsIn(a)?WSBUFF:1,
  onLanded:(sc,a,b,real)=>{if(a.wsUsed&&real>0)sc.healBy(a,real*WSDRAIN)}});
 Skills.def('warstrife',{
  hudSkill:function(h,b){this.wsUltBtn(h,b,0)},
@@ -6012,14 +6088,14 @@ NetSync.def('ws.pulse',function(f,q){if(!f||!q||q.dead)return;const b=f.own;
    Bị động: hook Combat.kit 'absorb' (engine/combat). Dạng linh hồn dùng cờ ghost có sẵn b.gh (miễn sát thương, Status.add từ chối, vẽ mờ) — hiệu ứng của thể xác được cất vào anBody.st và trả lại khi hợp nhất.
    "Mất hồn" = Status 'lostsoul' (type stun + lock + noUlt): khoá điều khiển, chiêu, nitro và ult. Hiệu ứng đồng bộ LAN qua NetSync.def('an.*'). ----- */
 const ANC=0x2a3a78,ANC2=0xbdf4ff,ANC3=0x8f7bff,ANDK=0x0a1030;
-const ANTHR=.12,ANT=1,ANJ=.25,ANSP=170,ANPIN=6,ANRET=.8,ANRV=900,ANLOST=5,ANORB=20,ANCONF=2,ANOR=12,ANFD=.35,ANHCD=.4,ANPULL=.35,ANRT=.4,ANGAP=110;/* ngưỡng sát thương (% máu hiện tại) · giây dạng linh hồn · giây thể xác bay về · máu linh hồn · giây dính chặt · hệ số trả về · tốc độ hồn bay về · giây Mất hồn · sát thương nhặt hồn · giây loạn thần · bán kính hồn · giây mờ · hồi giữa hai cú chạm hồn · giây hồn bị kéo ra · giây hồn bị hút về · khoảng cách thêm từ mép Anima tới hồn */
+const ANTHR=.15,ANMIN=10,ANT=1,ANJ=.25,ANSP=90,ANPIN=6,ANRET=.5,ANRV=900,ANLOST=3,ANORB=20,ANCONF=2,ANOR=12,ANFD=.35,ANHCD=.4,ANPULL=.35,ANRT=.4,ANGAP=110,ANBACK=60,ANBE=.65,ANPULLDMG=15;/* ngưỡng sát thương (% máu hiện tại) · sát thương tối thiểu kích hoạt · giây dạng linh hồn · giây thể xác bay về · máu linh hồn · giây dính chặt · hệ số trả về · tốc độ hồn bay về · giây Mất hồn · sát thương nhặt hồn · giây loạn thần · bán kính hồn · giây mờ · hồi giữa hai cú chạm hồn · giây hồn bị kéo ra · giây hồn bị hút về · khoảng cách thêm từ mép Anima tới hồn · tổng sát thương để hồn tự về · hệ số bật bóng · sát thương khi Anima kéo hồn về */
 Status.DEFS.lostsoul={n:'Mất hồn',type:'stun',c:0x9fe8ff,acc:0,lock:1,noUlt:1,fx:'soul'};
 Status.FX.soul=(sc,g,b,fy,r,c)=>{const t=sc.tt||0;g.lineStyle(2,c,.5).strokeCircle(b.x,fy,r+4);for(let i=0;i<3;i++){const a=t*2.4+i*2.094;g.fillStyle(c,.8).fillCircle(b.x+Math.cos(a)*(r+5),fy+Math.sin(a)*(r+5),2.4)}for(let i=0;i<2;i++){const u=((t*.9+i*.5)%1);g.fillStyle(c,.32*(1-u)).fillEllipse(b.x+(i?7:-7),fy-r-4-u*20,6,11)}};
 Kits.define('anima',{kinds:['anima'],state:()=>({anSl:[],anOb:[]}),methods:{
 anInit(b){if(b.anI)return;b.anI=1;b.anS=0;b.anSp=ANSP;b.anBody=null},
 /* ---------- bị động: sát thương > 15% máu hiện tại (không gây tử vong) chuyển sang linh hồn, linh hồn trả máu cho thể xác ---------- */
 anAbsorb(b,d,src,dot){this.anInit(b);
- if(dot||!(d>0)||b.anS>0||b.dead||b.anSp<=0)return d;
+ if(dot||!(d>0)||d<ANMIN||b.anS>0||b.dead||b.anSp<=0)return d;
  if(d<=b.hp*ANTHR||b.hp-d<=0)return d;
  const pay=Math.min(d,b.anSp);b.anSp-=pay;this.anEnter(b,pay);return d-pay},
 anEnter(b,pay){
@@ -6040,7 +6116,7 @@ anCast(b){this.anInit(b);
  if(!tg)return'stop';
  /* kéo hồn về ngay phía trước mình (theo hướng đang lăn), kẹp trong sàn */
  const fx0=b.dx||1,fy0=b.dy||0,fn=Math.hypot(fx0,fy0)||1,FD=b.r+tg.r+ANGAP,fp=this.clampArena(b.x+fx0/fn*FD,b.y+fy0/fn*FD);
- this.anSl.push(NetSync.reg(this,{own:b,tgt:tg,x:tg.x,y:tg.y,sx:tg.x,sy:tg.y,fx:fp.x,fy:fp.y,pu:0,rp:0,ex:0,ey:0,r:tg.r,k:tg.k,l:ANPIN,l0:ANPIN,ph:0,dmg:0,hc:{},wob:0,fd:0,rd:0},b));
+ this.anSl.push(NetSync.reg(this,{own:b,tgt:tg,x:tg.x,y:tg.y,sx:tg.x,sy:tg.y,fx:fp.x,fy:fp.y,pu:0,rp:0,ex:0,ey:0,r:tg.r,k:tg.k,l:ANPIN,l0:ANPIN,ph:0,got:0,hc:{},wob:0,fd:0,rd:0},b));
  this.ring(tg.x,tg.y,tg.r*3,ANC3);this.ring(tg.x,tg.y,tg.r*1.8,ANC2);this.spark(tg.x,tg.y,ANC2,14);this.pop(tg.x,tg.y-tg.r-22,'HỒN BỊ KÉO RA!','#bdf4ff');SFX.play('warp',.6)},
 /* ---------- ult: Cấm Hồn Địa ---------- */
 anUlt(b,cm){this.anInit(b);
@@ -6059,21 +6135,24 @@ anStep(dt,fight){
     if(s.own.dead||s.tgt.dead){s.ph=2;s.fd=ANFD;s.rd=1;continue}
     s.pu=Math.min(1,s.pu+dt/ANPULL);const e=s.pu*s.pu*(3-2*s.pu),dx=s.fx-s.sx,dy=s.fy-s.sy,n=Math.hypot(dx,dy)||1,ar=Math.sin(e*PI)*28;
     s.x=s.sx+dx*e-dy/n*ar;s.y=s.sy+dy*e+dx/n*ar;
-    if(s.pu>=1){s.x=s.fx;s.y=s.fy;this.ring(s.x,s.y,s.r*2.8,ANC2);this.spark(s.x,s.y,ANC2,10);SFX.play('chime',.6)}
+    if(s.pu>=1){s.x=s.fx;s.y=s.fy;if(NetSync.owns(this,s.own))NetSync.emit(this,s.own,'an.soulhit',s,ANPULLDMG);/* vừa kéo hồn về: hồn nhận ngay 15 sát thương */this.ring(s.x,s.y,s.r*2.8,ANC2);this.spark(s.x,s.y,ANC2,10);SFX.play('chime',.6)}
     continue}
    s.l-=dt;
    if(s.own.dead||s.tgt.dead){s.ph=2;s.fd=ANFD;s.rd=1;continue}
    for(const i in s.hc)if(s.hc[i]>0)s.hc[i]-=dt;
-   if(fight&&NetSync.owns(this,s.own)){
+   if(fight){/* hồn đứng yên, không chịu lực: bật bóng phe kéo hồn ra; húc đủ mạnh thì gây sát thương lên chủ hồn */
     for(let i=0;i<this.bl.length;i++){const a=this.bl[i];
-     if(a.dead||a.team!==s.own.team||a.air||a.gh>0||(s.hc[i]||0)>0)continue;
-     const dx=s.x-a.x,dy=s.y-a.y,n=Math.hypot(dx,dy)||1;
-     if(n>=a.r+s.r*.85)continue;
-     const imp=(a.vx*dx+a.vy*dy)/n;if(imp<60)continue;
-     s.hc[i]=ANHCD;
-     const d=T[a.k].d*cl(imp/Combat.CFG.IMP_DIV,Combat.CFG.IMP_MIN,Combat.CFG.IMP_MAX)*(a.dm>0?2:1);
-     NetSync.emit(this,s.own,'an.soulhit',s,d)}}
-   if(s.l<=0){s.ph=1;s.rp=0;s.ex=s.x;s.ey=s.y;this.pop(s.x,s.y-s.r-22,'HÚT VỀ!','#bdf4ff');SFX.play('warp',.5)}
+     if(a.dead||a.team!==s.own.team||a.air||a.gh>0)continue;
+     const dx=s.x-a.x,dy=s.y-a.y,n=Math.hypot(dx,dy)||1,mn=a.r+s.r*.85;
+     if(n>=mn)continue;
+     const imp=(a.vx*dx+a.vy*dy)/n,ux=-dx/n,uy=-dy/n;/* imp>0: bóng đang lao vào hồn; (ux,uy): hướng từ hồn tới bóng */
+     if(NetSync.owns(this,a)){a.x=s.x+ux*mn;a.y=s.y+uy*mn;if(imp>0){a.vx+=(1+ANBE)*imp*ux;a.vy+=(1+ANBE)*imp*uy}}
+     if(NetSync.owns(this,s.own)&&imp>=60&&!((s.hc[i]||0)>0)){
+      s.hc[i]=ANHCD;
+      const d=T[a.k].d*cl(imp/Combat.CFG.IMP_DIV,Combat.CFG.IMP_MIN,Combat.CFG.IMP_MAX)*(a.dm>0?2:1);
+      NetSync.emit(this,s.own,'an.soulhit',s,d)}}}
+   if(s.l<=0||s.got>=ANBACK){
+    s.ph=1;s.rp=0;s.ex=s.x;s.ey=s.y;this.pop(s.x,s.y-s.r-22,s.l<=0?'HÚT VỀ!':'HỒN TỰ VỀ!','#bdf4ff');SFX.play('warp',.5)}
   }else if(s.ph===1){
    const t=s.tgt;if(t.dead||s.own.dead){s.ph=2;s.fd=ANFD;s.rd=1;continue}
    s.rp=Math.min(1,s.rp+dt/ANRT);const e=s.rp*s.rp,dx=t.x-s.ex,dy=t.y-s.ey,n=Math.hypot(dx,dy)||1,ar=-Math.sin(e*PI)*22;
@@ -6189,10 +6268,10 @@ Skills.def('anima',{
 });
 Kits.addStep('main',59,'anStep');
 Kits.addFx('world',65,'anFx');
-NetSync.def('an.soulhit',function(s,d){if(!s||s.ph!==0)return;s.wob=1;
+NetSync.def('an.soulhit',function(s,d){if(!s||s.ph===2)return;s.wob=1;
  this.pop(s.x,s.y-s.r-10,Math.round(d),'#bdf4ff');this.spark(s.x,s.y,ANC2,7);this.ring(s.x,s.y,s.r*2,ANC3);SFX.play('hit',.7);
- /* hồn không giảm sát thương; chuyển thẳng ANRET (80%) sát thương hồn nhận sang máu chủ hồn, bỏ qua mọi hệ số giảm sát thương của chủ hồn (dmgPierce) */
- const t=s.tgt,dm=d*ANRET;s.dmg+=dm;
+ /* hồn không giảm sát thương; chuyển thẳng ANRET (50%) sát thương hồn nhận sang máu chủ hồn, bỏ qua mọi hệ số giảm sát thương của chủ hồn (dmgPierce) */
+ const t=s.tgt,dm=d*ANRET;s.got=(s.got||0)+d;
  if(dm>0&&t&&!t.dead){const r=Combat.ctx(this,{am:1,dmgPierce:1},()=>this.hurt(t,dm,s.own));
   if(r===false)this.pop(t.x,t.y-t.r-6,'Né!','#c9a6ff');else{this.pop(t.x,t.y-t.r-6,Math.round(r),'#bdf4ff');this.spark(t.x,t.y,ANC2,8)}}});
 NetSync.def('an.soulret',function(s){if(!s||s.rd)return;s.rd=1;s.ph=2;s.fd=ANFD;
@@ -7767,7 +7846,7 @@ doUlt(){if(this.paused)return;this.ult(this.pb)},
 ult(b){this.noRg=1;try{return this.ult0(b)}finally{this.noRg=0}},
 ult0(b){const u=T[b.k].u,tr=!!this.lanTrust;if(this.ph!=='fight'||b.dead||(!tr&&(b.ut>0||b.rg<u.need||Status.flag(b,'noUlt'))))return false;
  const UK=Skills.get(b.k);if(UK.ultOk&&UK.ultOk.call(this,b)===false&&!tr)return false;
- const o=this.foe(b),k=b.k,cm=this.cameras.main;b.rg=0;this.am=b.dm>0?2:1;
+ const o=this.foe(b),k=b.k,cm=this.cameras.main;b.rg=0;if(b.bcd)b.bu=0;this.am=b.dm>0?2:1;
  this.pop(b.x,b.y-b.r-14,(UK.ultName?UK.ultName.call(this,b):u.n).toUpperCase()+'!','#ffd45a');this.ring(b.x,b.y,90,0xffd45a);SFX.play('ult');cm.flash(120,255,235,150);
  const H=Skills.get(k).ult;if(H)H.call(this,b,o,cm,u,k); this.am=1;return true},
 /* ===== Magnet: Xung từ (skill), Hố đen (ult), hiệu ứng ===== */
@@ -7783,7 +7862,7 @@ cast0(b,dir,pt){
  const H=Skills.get(k).cast;if(H){const r=H.call(this,b,o,dir,pt,d,k);if(r==='stop')return false;if(r===false)ok=false}
  if(!ok){if(b===this.pb&&k!=='devourer')this.pop(b.x,b.y-b.r-10,'Ngoài tầm','#ff8cc4');return false}
  if(ok)SFX.play('cast');
- b.acd=b.acdS!==undefined?b.acdS:T[k].a.cd;b.acdS=undefined;return true;
+ b.acd=b.acdS!==undefined?b.acdS:b.bcd?b.bcd.a:T[k].a.cd;b.acdS=undefined;return true;
 },
 skill(b,o,dt){const H=Skills.get(b.k).tick;if(H)H.call(this,b,o,dt)},
 }})());
@@ -7935,7 +8014,7 @@ over(){
 </script>
 <script data-module="run/tower">
 /* ▸ MODULE run/tower — Chế độ LEO THÁP (roguelite 1 người): chọn tháp → 1 trong 4 bóng khởi đầu ngẫu nhiên → 1 perk 2★ → (lấy perk từ kho) → 10 tầng, tầng 10 là Boss → chọn 1/4 perk 3★ → cất tối đa 3 perk vào kho (kho lưu localStorage 'bd_tw', tích luỹ qua các tháp; 4 bóng khởi đầu mỗi tháp cũng lưu ở đó, chỉ random lần đầu; bóng/perk khởi đầu và perk 3★ có 1 lần reroll; perk sau mỗi tầng có 5 reroll chung cho cả lượt leo). Thua tháp: được giữ lại 1 perk vào kho. Tầng đang leo được lưu (bd_tw.run): vào lại bấm TIẾP TỤC để chơi lại từ đầu tầng đó. */
-/* Thêm perk = thêm 1 dòng vào TWP (e: hp,dmg,def,spd,cdr,ls,regen,mass,rg0,rvv — cộng dồn). Thêm tháp = thêm mục vào TWT (foes = bóng thường, boss = {k,r,hp,dmg,def,mv,acc} nhân lên chỉ số bóng gốc). Không rẽ nhánh theo mã bóng ở đây ngoài dữ liệu TWT. */
+/* Thêm perk = thêm 1 dòng vào TWP (e: hp,dmg,def,spd,cdr,ls,regen,mass,rg0,rvv — cộng dồn). Thêm tháp = thêm mục vào TWT (foes = bóng thường, boss = {k,r,hp,dmg,def,mv,acc} nhân lên chỉ số bóng gốc; boss dùng cả chiêu lẫn ult theo hồi chiêu: cd (mặc định 13s), ucd (mặc định 8s, không cần nộ)). Không rẽ nhánh theo mã bóng ở đây ngoài dữ liệu TWT. */
 const TWC={1:0x8fd3e8,2:0xc9a6ff,3:0xffc83d};
 const TWP=[
  {id:'a1',s:1,n:'Da dày',d:'+10% máu tối đa',e:{hp:.10}},
@@ -7964,12 +8043,13 @@ const TWP=[
 ];
 const TWPM={};TWP.forEach(p=>{TWPM[p.id]=p});
 const TWT=[
- {id:1,n:'Phong thủy cứ địa',map:'Classic',open:1,foes:['windcharger','dien','steel','golem'],max:{dien:1},/* tối đa 1 Bolt mỗi tầng */boss:{k:'steel',r:2.3,hp:2.6,dmg:.7,def:.9,mv:.55,acc:.55}},
+ {id:1,n:'Phong thủy cứ địa',map:'Classic',open:1,foes:['windcharger','dien','steel','golem'],max:{dien:1},/* tối đa 1 Bolt mỗi tầng */boss:{k:'steel',r:2.3,hp:2.6,dmg:.7,def:.9,mv:.55,acc:.55,cd:13,ucd:8}},
  {id:2,n:'',open:0},{id:3,n:'',open:0}
 ];
 const twSh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const TWS={
  load(){try{const o=JSON.parse(localStorage.getItem('bd_tw')||'{}'),r=o.run,ok=a=>(a||[]).filter(id=>TWPM[id]);let run=null;
+   const mig=k=>k==='golem'?'titan':k;if(r)r.ball=mig(r.ball);if(o.balls)for(const k in o.balls)if(Array.isArray(o.balls[k]))o.balls[k]=o.balls[k].map(mig);
   if(r&&TWT[r.tid-1]&&TWT[r.tid-1].open&&Number.isInteger(r.floor)&&r.floor>=1&&r.floor<=10&&KEYS.includes(r.ball)){
    const rw=r.ph==='reward'?ok(r.rw).slice(0,3):null,o3=r.ph==='win'?ok(r.o3).slice(0,4):null;
    run={rr:r.rr?1:0,rrn:Number.isInteger(r.rrn)&&r.rrn>=0&&r.rrn<=5?r.rrn:5,tid:r.tid,floor:r.floor,ball:r.ball,run:ok(r.run),taken:ok(r.taken),ph:(rw&&rw.length===3)?'reward':(o3&&o3.length)?'win':'floor',rw:(rw&&rw.length===3)?rw:null,o3:(o3&&o3.length)?o3:null}}
@@ -8120,13 +8200,13 @@ twApply(){
  const t=this.tw,f=t.floor,boss=f>=10,B=TWT[t.tid-1].boss,E=this.twEff(t.run),s=boss?1:.40+.07*(f-1);/* tháp 1: tầng 1 bằng 40% người chơi, +7% mỗi tầng (tầng 9 = 96%) */
  for(const b of this.bl){
   if(b===this.pb){b.max*=1+E.hp;b.hp=b.dh=b.max;b.xd=1+E.dmg;b.xt=Math.max(.35,1-E.def);b.acc*=1+E.spd;b.mv*=1+E.spd*.8;b.m*=1+E.mass;b.ls=E.ls;b.rvv=E.rvv;b.rgn=E.regen;b.cdr=E.cdr;const nd=T[b.k].u.need;b.rg=Math.min(nd,nd*E.rg0)}
-  else if(boss){b.r*=B.r;b.m*=B.r*B.r;b.mv*=B.mv;b.acc*=B.acc;b.max*=B.hp;b.hp=b.dh=b.max;b.xd=B.dmg;b.xt=B.def}
+  else if(boss){b.r*=B.r;b.m*=B.r*B.r;b.mv*=B.mv;b.acc*=B.acc;b.max*=B.hp;b.hp=b.dh=b.max;b.xd=B.dmg;b.xt=B.def;b.bcd={a:B.cd||13,u:B.ucd||8};b.bu=0;b.rg=0}/* mọi boss: chiêu + ult chạy theo hồi chiêu */
   else{b.max*=s;b.hp=b.dh=b.max;b.xd=s;const sp=.85+.01*f;b.acc*=sp;b.mv*=sp;if(f===1)b.nu=1/* tầng 1: bot chưa dùng ult */}}
  this.nr.setText(boss?'BOSS · '+T[this.bk].n:(t.foes.length>1?'x'+t.foes.length+' ĐỊCH':'ĐỊCH')+' · '+t.foes.map(k=>T[k].n).join(', '));
  this.nl.setText('BẠN · '+T[this.sel].n);
  {const bx=Math.max(44,W/2-175),by=22,hg=this.gfx(20);hg.fillStyle(0x3a2119,.92).fillRoundedRect(bx-36,by-13,72,26,10).lineStyle(2,GOLD,.9).strokeRoundedRect(bx-36,by-13,72,26,10);
   const ht=this.t(bx,by,'Túi '+t.run.length,'13px','#ffffff'),hz=this.zn(bx,by,80,34);hz.on('pointerdown',()=>{if(this.ph==='fight'||this.ph==='cd')this.twInv(0)});this.ui.push(hg,ht,hz)}},
-twStep(dt,fight){if(!this.tw||!fight)return;for(const b of this.bl){if(b.dead||b.hp<=0)continue;if(b.rgn)b.hp=Math.min(b.max,b.hp+b.rgn*dt);if(b.cdr)b.acd=Math.max(0,b.acd-dt*b.cdr)}},
+twStep(dt,fight){if(!this.tw||!fight)return;for(const b of this.bl){if(b.dead||b.hp<=0)continue;if(b.bcd){b.bu+=dt;const nd=T[b.k].u.need;b.rg=nd*Math.min(1,b.bu/b.bcd.u)}/* thanh nộ boss = tiến độ hồi ult */if(b.rgn)b.hp=Math.min(b.max,b.hp+b.rgn*dt);if(b.cdr)b.acd=Math.max(0,b.acd-dt*b.cdr)}},
 twAfter(){const t=this.tw;if(this.tmDead(0))return this.twLose();if(t.floor>=10)return this.twWin();this.twReward()},
 twRestore(){const t=this.tw,d=this.twd;if(t&&d&&t.taken&&t.taken.length){for(const id of t.taken){const i=t.run.lastIndexOf(id);if(i>0)t.run.splice(i,1)}t.ret=t.taken.length;d.stash.push(...t.taken);t.taken=[];TWS.save(d)}},
 twAbort(){const d=this.twd||(this.twd=TWS.load());if(!d.run)this.twRestore();this.tw=null},
